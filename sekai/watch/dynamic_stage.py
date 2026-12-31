@@ -119,6 +119,7 @@ class WatchDynamicStage(WatchArchetype):
 
     from_start: bool = imported(name="fromStart")
     until_end: bool = imported(name="untilEnd")
+    hide_hit_effects: bool = imported(name="hideHitEffects")
     first_mask_change_ref: EntityRef[WatchStageMaskChange] = imported(name="firstMaskChange")
     first_pivot_change_ref: EntityRef[WatchStagePivotChange] = imported(name="firstPivotChange")
     first_style_change_ref: EntityRef[WatchStageStyleChange] = imported(name="firstStyleChange")

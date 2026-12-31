@@ -65,6 +65,7 @@ Represents a dynamic stage. The presence of at least one **Stage** enables dynam
 
 * **fromStart (bool)**: If true, draw the stage from the level start, even before the first **StageMaskChange** event.
 * **untilEnd (bool)**: If true, keep drawing the stage through the end of the level, even after the last **StageMaskChange** event.
+* **hideHitEffects (bool)**: If true, notes on this stage show no hit, lane, slot or hold effects. Sounds, judgments and vibration stay. A slide follows the stage of its head. Defaults to false.
 * **generateSimLines (GenerateSimLines)**: Controls how notes on this stage participate in simultaneous line generation. Defaults to GLOBAL. Takes on one of the following values:
   * GLOBAL = 0
   * ISOLATED = 1

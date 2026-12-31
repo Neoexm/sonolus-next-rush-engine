@@ -133,6 +133,7 @@ class DynamicStage(PlayArchetype):
 
     from_start: bool = imported(name="fromStart")
     until_end: bool = imported(name="untilEnd")
+    hide_hit_effects: bool = imported(name="hideHitEffects")
     first_mask_change_ref: EntityRef[StageMaskChange] = imported(name="firstMaskChange")
     first_pivot_change_ref: EntityRef[StagePivotChange] = imported(name="firstPivotChange")
     first_style_change_ref: EntityRef[StageStyleChange] = imported(name="firstStyleChange")

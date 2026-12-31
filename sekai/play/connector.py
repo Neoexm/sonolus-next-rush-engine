@@ -572,7 +572,11 @@ class SlideManager(PlayArchetype):
             release_hold_particles(self.effect_pool_slot, self.active_head.index)
             self.effect_pool_slot = 0
         # Managers spawn during approach. Reserve only at the head and retry a full pool.
-        elif self.effect_pool_slot <= 0 and self.active_head.target_time <= time() < self.cleanup_time:
+        elif (
+            self.effect_pool_slot <= 0
+            and self.active_head.target_time <= time() < self.cleanup_time
+            and not self.active_head.hides_hit_effects
+        ):
             self.effect_pool_slot = reserve_hold_particles(
                 self.active_head.index,
                 get_connector_sfx_kind(self.active_head.segment_kind) == ConnectorKind.ACTIVE_CRITICAL,

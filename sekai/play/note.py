@@ -844,6 +844,7 @@ class BaseNote(PlayArchetype):
                 stage=self.stage_params(),
                 style=self.style,
                 aura_limit=self.aura_pool_limit(),
+                hidden=self.hides_hit_effects,
             )
         if self.is_scored:
             self.result.haptic = get_note_haptic_feedback(self.kind, self.result.judgment)
@@ -1641,6 +1642,10 @@ class BaseNote(PlayArchetype):
             return self.stage_ref.get().props.full_width <= 0.0
         else:
             return True
+
+    @property
+    def hides_hit_effects(self) -> bool:
+        return self.stage_ref.index > 0 and self.stage_ref.get().hide_hit_effects
 
     @property
     def has_time_attachment(self) -> bool:

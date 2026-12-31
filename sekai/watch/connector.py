@@ -378,7 +378,7 @@ class WatchSlideManager(WatchArchetype):
         if is_skip():
             release_hold_particles(self.effect_pool_slot, self.active_head.index)
             self.effect_pool_slot = -1
-        elif self.effect_pool_slot <= 0:
+        elif self.effect_pool_slot <= 0 and not self.active_head.hides_hit_effects:
             self.effect_pool_slot = reserve_hold_particles(
                 self.active_head.index,
                 get_connector_sfx_kind(self.active_head.segment_kind) == ConnectorKind.ACTIVE_CRITICAL,

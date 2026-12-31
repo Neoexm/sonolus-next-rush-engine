@@ -35,6 +35,7 @@ class Hold:
     def __init__(self, index, kind=K.ACTIVE_NORMAL):
         bounds = Rect(l=-1, r=1, b=-1, t=1).as_quad()
         self.active_head = Namespace(
+            hides_hit_effects=False,
             index=index,
             segment_kind=kind,
             target_time=1,

@@ -128,6 +128,7 @@ class MaskedEffectTests(unittest.TestCase):
             index=1,
             visual_single_line=False,
             visual_lane_particles=True,
+            hides_hit_effects=False,
             visual_stage_transform=layout.identity_stage_transform,
             aura_pool_limit=lambda *args: 12,
             stage_params=lambda: +layout.NoteStageParams,
@@ -181,6 +182,7 @@ class MaskedEffectTests(unittest.TestCase):
             direction=layout.FlickDirection.UP_OMNI,
             judgment=Judgment.PERFECT,
             index=1,
+            hides_hit_effects=False,
             aura_pool_limit=lambda *args: 12,
         )
         with (

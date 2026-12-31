@@ -993,12 +993,13 @@ def play_note_hit_effects(
     stage: NoteStageParams,
     style: NoteStyle = NoteStyle.DEFAULT,
     aura_limit: int = 12,
+    hidden: bool = False,
 ):
     # Damage with overridden sfx can play, so this goes before the damage check
     sfx = get_note_effect(effect_kind, judgment)
     if Options.sfx_enabled and not Options.auto_sfx and not is_watch() and sfx.is_available:
         sfx.play(SFX_DISTANCE)
-    if is_avoided_damage(kind, judgment):
+    if hidden or is_avoided_damage(kind, judgment):
         return
     transform = stage.screen_transform(current_layout_transform())
     if Options.note_effect_enabled or Options.lane_effect_enabled:

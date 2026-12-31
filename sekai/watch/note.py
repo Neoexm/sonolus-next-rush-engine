@@ -299,6 +299,7 @@ class WatchBaseNote(WatchArchetype):
             and (Options.note_effect_enabled or Options.lane_effect_enabled)
             and has_note_particles(self.kind)
             and not is_avoided_damage(self.kind, self.judgment)
+            and not self.hides_hit_effects
         ):
             for component, page_index in iter_note_particle_pages(
                 self.kind, self.direction, self.judgment, self.size, True, self.style
@@ -344,6 +345,8 @@ class WatchBaseNote(WatchArchetype):
             return self.calc_time - MIN_START_TIME
 
     def schedule_slot_effects_at(self, t: float):
+        if self.hides_hit_effects:
+            return
         stage = +NoteStageParams
         if self.stage_ref.index > 0:
             props = get_stage_props(self.stage_ref.get(), t)
@@ -948,6 +951,10 @@ class WatchBaseNote(WatchArchetype):
         if self.stage_ref.index > 0:
             return self.stage_ref.get().props.full_width <= 0.0
         return True
+
+    @property
+    def hides_hit_effects(self) -> bool:
+        return self.stage_ref.index > 0 and self.stage_ref.get().hide_hit_effects
 
     @property
     def has_time_attachment(self) -> bool:
