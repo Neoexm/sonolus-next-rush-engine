@@ -66,6 +66,7 @@ from sekai.watch import custom_elements, note
 from sekai.watch.connector import WatchConnector
 from sekai.watch.dynamic_stage import WatchCameraChange, WatchDynamicStage
 from sekai.watch.events import Fever, FeverChance, FeverStart, Skill
+from sekai.watch.shape import ShapeTriggerQueue
 from sekai.watch.static_stage import WatchScheduledLaneEffect, WatchStaticStage
 
 
@@ -148,6 +149,7 @@ def sorted_linked_list(entity_count: int):
         sorted_note_head @= sort_entities_by_time(
             note_head, note.WatchBaseNote, get_next_ref=lambda n: n.score_next_ref
         )
+        ShapeTriggerQueue.first_note = sorted_note_head.index
         setting_combo(sorted_note_head.index, sorted_skill_head.index)
     else:
         custom_elements.ScoreIndicator.score = 1000000

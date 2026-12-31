@@ -206,6 +206,7 @@ Shape coordinates are in lane widths at the judge line. `0, 0` is the stage's pi
   * MIDDLE = 1: Above the lanes, below guides and notes.
   * TOP = 2: Above the notes.
 * **order (int)**: Order within the layer, from -127 to 127. Higher values are drawn on top. Defaults to 0.
+* **group (ref?[ShapeGroup])**: The group whose triggers change the shape.
 
 ## ShapePart
 
@@ -233,6 +234,57 @@ An event that changes how a **Shape** looks.
 * **yScale (float)**: Defaults to 1.
 * **ease (EaseType)**
 * **next (ref?[ShapeChange])**: A reference to the next **ShapeChange** event.
+
+## ShapeGroup
+
+Shapes that **ShapeTrigger** entities change together.
+
+### Fields
+
+* **alpha (float)**: The alpha of the group until its first fade. It multiplies the alpha of each shape. Defaults to 1.
+
+## ShapeTrigger
+
+Fades or recolors a group. Notes, **ShapeTriggerTime** and **ShapeTouchArea** entities can all fire the same trigger, any number of times. All durations are in seconds.
+
+### Fields
+
+* **group (ref[ShapeGroup])**
+* **action (ShapeTriggerAction)**: Defaults to FADE. Takes on one of the following values:
+  * FADE = 0: Moves the alpha of the group from its current value to **alpha**. A **duration** of 0 shows or hides the group at once.
+  * PULSE = 1: Covers the group in **color**, then goes back.
+* **alpha (float)**: The alpha to fade to. Defaults to 0.
+* **duration (float)**: How long the fade takes. Defaults to 0.
+* **color (int)**: The color of the pulse as `0xRRGGBB`. Defaults to white.
+* **fadeIn (float)**: How long the pulse takes to appear. Defaults to 0.
+* **hold (float)**: How long the pulse stays. Defaults to 0.
+* **fadeOut (float)**: How long the pulse takes to disappear. Defaults to 0.
+* **ease (EaseType)**
+* **next (ref?[ShapeTrigger])**: Another trigger to fire at the same time. Up to 64 triggers can be linked.
+
+## ShapeTriggerTime
+
+Fires a trigger on a beat.
+
+### Fields
+
+* **#BEAT (float)**
+* **trigger (ref[ShapeTrigger])**
+
+## ShapeTouchArea
+
+Fires a trigger every time a finger lands in an area. It uses shape coordinates and moves with its stage. Touches are saved in replays. Autoplay does not fire it.
+
+### Fields
+
+* **#BEAT (float)**: When the area starts to respond.
+* **endBeat (float)**: When the area stops responding.
+* **stage (ref?[Stage])**: The stage the area moves with. Defaults to the static stage.
+* **trigger (ref[ShapeTrigger])**
+* **x (float)**: The center of the area. Defaults to 0.
+* **y (float)**: The center of the area. Defaults to 0.
+* **width (float)**: Defaults to 1.
+* **height (float)**: Defaults to 1.
 
 ## #BPM_CHANGE
 
@@ -313,6 +365,7 @@ Comprised of many archetypes according to the following naming scheme:
   * DOWN_OMNI = 3
   * DOWN_LEFT = 4
   * DOWN_RIGHT = 5
+* **trigger (ref?[ShapeTrigger])**: The trigger to fire when the note is hit. Misses do not fire it. Damage notes fire it when they are touched.
 * **next (ref[Note])**: [Editor] A reference to the next note in the slide, if any.
 * **activeHead (ref?[Note])**: An optional reference to the starting note of the note's slide section.
 * **isAttached (bool)**: Whether this note's **lane, size**, and effective **timescale** should be calculated from **attachHead** and **attachTail**.

@@ -24,6 +24,7 @@ from sekai.lib.layout import (
     tilt_width_factor,
     transform_vec,
 )
+from sekai.lib.shape_trigger import shape_group_alpha, shape_group_at, shape_group_pulse, shape_trigger_at
 from sekai.lib.skin import ActiveSkin
 
 MAX_SHAPE_ORDER = 127
@@ -157,6 +158,23 @@ class ShapePlacement(Record):
         return self.transform.apply(transform_vec(Vec2(lane * max(tilt_width_factor(travel), 0), travel)))
 
 
+def shape_area(
+    x: float,
+    y: float,
+    width: float,
+    height: float,
+    pivot_lane: float,
+    y_offset: float,
+    transform: StageScreenTransform,
+) -> Quad:
+    """A rectangle around x, y in shape coordinates."""
+    pose = ShapePose(
+        color=color_channels(0), swatch=NO_COLOR, alpha=1, x=x, y=y, rotate=0, x_scale=width / 2, y_scale=height / 2
+    )
+    placement = ShapePlacement.of(pose, pivot_lane, y_offset, transform)
+    return Quad(bl=placement.at(-1, -1), tl=placement.at(-1, 1), tr=placement.at(1, 1), br=placement.at(1, -1))
+
+
 def shape_layer(layer: ShapeLayer) -> Layer:
     result = +Layer
     if layer == ShapeLayer.BOTTOM:
@@ -177,10 +195,19 @@ def draw_shape(
     pivot_lane: float,
     y_offset: float,
     transform: StageScreenTransform,
+    group_index: int = 0,
 ):
     if not ActiveSkin.guide_mix_available or first_change_ref.index <= 0:
         return
     pose = shape_pose_at(first_change_ref, time())
+    pulse = 0.0
+    pulse_sprite = ColorMixSprite.of(0, 0)
+    if group_index > 0:
+        group = shape_group_at(group_index)
+        pose.alpha *= clamp(shape_group_alpha(group, time()), 0, 1)
+        pulse = clamp(shape_group_pulse(group, time()), 0, 1)
+        if pulse > 0:
+            pulse_sprite @= ColorMixSprite.of(shape_trigger_at(group.state.pulse_trigger).color, 0)
     if pose.alpha <= 0:
         return
     placement = ShapePlacement.of(pose, pivot_lane, y_offset, transform)
@@ -205,11 +232,17 @@ def draw_shape(
             br=placement.at(part.x4, part.y4),
         )
         if quad_touches_screen(quad, 0):
-            if part.color != NO_COLOR:
+            if pulse >= 1:
+                pass
+            elif part.color != NO_COLOR:
                 own_sprite = ColorMixSprite.of(part.color, 0)
                 own_sprite.block = sprite.block
                 own_sprite.draw(quad, z=z, a=pose.alpha)
             else:
                 sprite.draw(quad, z=z, a=pose.alpha)
+            if pulse > 0:
+                sprite.block += 1
+                pulse_sprite.block = sprite.block
+                pulse_sprite.draw(quad, z=z, a=pose.alpha * pulse)
         sprite.block += 1
         part_ref.index = part.next_ref.index

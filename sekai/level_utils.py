@@ -22,6 +22,7 @@ from sekai.lib.level_config import EngineRevision
 from sekai.lib.note import NoteKind
 from sekai.lib.note_style import NoteStyle
 from sekai.lib.shape import ShapeLayer
+from sekai.lib.shape_trigger import ShapeTriggerAction
 from sekai.lib.stage import DivisionParity, JudgeLineColor, JudgeLineStyle, StageBorderStyle
 from sekai.lib.timescale import TransitionStyle
 from sekai.play.bpm_change import BpmChange
@@ -37,7 +38,15 @@ from sekai.play.dynamic_stage import (
 from sekai.play.events import FeverChance, FeverStart, Skill
 from sekai.play.initialization import Initialization
 from sekai.play.note import NOTE_ARCHETYPES, BaseNote
-from sekai.play.shape import Shape, ShapeChange, ShapePart
+from sekai.play.shape import (
+    Shape,
+    ShapeChange,
+    ShapeGroup,
+    ShapePart,
+    ShapeTouchArea,
+    ShapeTrigger,
+    ShapeTriggerTime,
+)
 from sekai.play.sim_line import SimLine
 from sekai.play.timescale import TimescaleChange, TimescaleGroup
 
@@ -203,12 +212,50 @@ class LevelShapeChange:
 
 
 @dataclass
+class LevelShapeGroup:
+    alpha: float = 1.0
+
+
+@dataclass
+class LevelShapeTrigger:
+    group: LevelShapeGroup
+    action: ShapeTriggerAction = ShapeTriggerAction.FADE
+    alpha: float = 0.0
+    duration: float = 0.0
+    color: int = 0xFFFFFF
+    fade_in: float = 0.0
+    hold: float = 0.0
+    fade_out: float = 0.0
+    ease: EaseType = EaseType.LINEAR
+    next: LevelShapeTrigger | None = None
+
+
+@dataclass
+class LevelShapeTriggerTime:
+    beat: float
+    trigger: LevelShapeTrigger
+
+
+@dataclass
+class LevelShapeTouchArea:
+    beat: float
+    end_beat: float
+    trigger: LevelShapeTrigger
+    x: float = 0.0
+    y: float = 0.0
+    width: float = 1.0
+    height: float = 1.0
+    stage: LevelStage | None = None
+
+
+@dataclass
 class LevelShape:
     parts: list[LevelShapePart]
     changes: list[LevelShapeChange]
     stage: LevelStage | None = None
     layer: ShapeLayer = ShapeLayer.MIDDLE
     order: int = 0
+    group: LevelShapeGroup | None = None
 
 
 @dataclass
@@ -246,6 +293,7 @@ class LevelNote:
     attach: LevelSlide | None = None
     style: NoteStyle = NoteStyle.DEFAULT
     elevation: float = 0.0
+    trigger: LevelShapeTrigger | None = None
 
 
 @dataclass
@@ -282,6 +330,8 @@ type LevelEntities = (
     | LevelStage
     | LevelCameraChange
     | LevelShape
+    | LevelShapeTriggerTime
+    | LevelShapeTouchArea
     | LevelFeverChance
     | LevelFeverStart
     | LevelSkill
@@ -307,6 +357,7 @@ def build_level(
     level_stages: list[LevelStage] = []
     level_camera_changes: list[LevelCameraChange] = []
     level_shapes: list[LevelShape] = []
+    level_trigger_sources: list[LevelShapeTriggerTime | LevelShapeTouchArea] = []
     top_notes: list[LevelNote] = []
     slides: list[LevelSlide] = []
     event_entities: list[PlayArchetype] = []
@@ -322,6 +373,8 @@ def build_level(
             level_camera_changes.append(entity)
         elif isinstance(entity, LevelShape):
             level_shapes.append(entity)
+        elif isinstance(entity, (LevelShapeTriggerTime, LevelShapeTouchArea)):
+            level_trigger_sources.append(entity)
         elif isinstance(entity, LevelNote):
             top_notes.append(entity)
         elif isinstance(entity, LevelSlide):
@@ -371,10 +424,60 @@ def build_level(
         stage_map[id(level_stage)] = stage
         out_entities.extend(stage_entities)
 
-    for level_shape in level_shapes:
-        out_entities.extend(
-            _build_shape(level_shape, stage_map[id(level_shape.stage)] if level_shape.stage is not None else None)
+    shape_group_map: dict[int, ShapeGroup] = {}
+    shape_trigger_map: dict[int, ShapeTrigger] = {}
+
+    def resolve_shape_group(level_group: LevelShapeGroup) -> ShapeGroup:
+        if id(level_group) not in shape_group_map:
+            shape_group_map[id(level_group)] = ShapeGroup(alpha=level_group.alpha)
+            out_entities.append(shape_group_map[id(level_group)])
+        return shape_group_map[id(level_group)]
+
+    def resolve_shape_trigger(level_trigger: LevelShapeTrigger) -> ShapeTrigger:
+        if id(level_trigger) in shape_trigger_map:
+            return shape_trigger_map[id(level_trigger)]
+        trigger = ShapeTrigger(
+            group_ref=resolve_shape_group(level_trigger.group).ref(),
+            action=level_trigger.action,
+            alpha=level_trigger.alpha,
+            duration=level_trigger.duration,
+            color=level_trigger.color,
+            fade_in=level_trigger.fade_in,
+            hold=level_trigger.hold,
+            fade_out=level_trigger.fade_out,
+            ease=level_trigger.ease,
         )
+        shape_trigger_map[id(level_trigger)] = trigger
+        out_entities.append(trigger)
+        if level_trigger.next is not None:
+            trigger.next_ref = resolve_shape_trigger(level_trigger.next).ref()
+        return trigger
+
+    for level_shape in level_shapes:
+        shape_entities = _build_shape(
+            level_shape, stage_map[id(level_shape.stage)] if level_shape.stage is not None else None
+        )
+        if level_shape.group is not None:
+            cast(Shape, shape_entities[0]).group_ref = resolve_shape_group(level_shape.group).ref()
+        out_entities.extend(shape_entities)
+
+    for source in level_trigger_sources:
+        trigger_ref = resolve_shape_trigger(source.trigger).ref()
+        if isinstance(source, LevelShapeTriggerTime):
+            out_entities.append(ShapeTriggerTime(beat=source.beat, trigger_ref=trigger_ref))
+            continue
+        area = ShapeTouchArea(
+            beat=source.beat,
+            end_beat=source.end_beat,
+            trigger_ref=trigger_ref,
+            x=source.x,
+            y=source.y,
+            width=source.width,
+            height=source.height,
+        )
+        if source.stage is not None:
+            area.stage_ref = stage_map[id(source.stage)].ref()
+        out_entities.append(area)
 
     first_camera = _build_camera_changes(level_camera_changes, out_entities)
 
@@ -403,6 +506,8 @@ def build_level(
         }
         if level_note.stage is not None:
             kwargs["stage_ref"] = stage_map[id(level_note.stage)].ref()
+        if level_note.trigger is not None:
+            kwargs["trigger_ref"] = resolve_shape_trigger(level_note.trigger).ref()
         note = cast(BaseNote, archetype_cls(**kwargs))
         note_entities.append(note)
         out_entities.append(note)

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from math import ceil, inf
-from typing import cast
+from typing import Any, cast
 
 from sonolus.script.archetype import (
     EntityRef,
@@ -146,6 +146,7 @@ class WatchBaseNote(WatchArchetype):
     next_ref: EntityRef[WatchBaseNote] = imported(name="next")
     prev_ref: EntityRef[WatchBaseNote] = imported(name="prev")
     effect_kind: NoteEffectKind = imported(name="effectKind")
+    trigger_ref: EntityRef[Any] = imported(name="trigger")
 
     kind: NoteKind = entity_data()
     # 0: untouched, 1: initialized for score sorting, 2: stage/timeline geometry ready.

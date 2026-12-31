@@ -18,3 +18,4 @@ class Streams:
     # Append fields to preserve stream offsets in older replays.
     unified_connector_sfx: bool
     connector_sfx_events: Stream[ConnectorSfxEvent]
+    shape_triggers: Stream[int]

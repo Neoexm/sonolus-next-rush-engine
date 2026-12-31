@@ -91,6 +91,7 @@ from sekai.lib.note import (
 )
 from sekai.lib.note_style import NoteStyle
 from sekai.lib.options import Options
+from sekai.lib.shape_trigger import note_fires_triggers
 from sekai.lib.skin import NoteSpriteSet
 from sekai.lib.stage import (
     DivisionParity,
@@ -118,7 +119,7 @@ from sekai.lib.timescale_consumer import (
     publish_note_progress,
     register_note_group_window,
 )
-from sekai.play import input_manager
+from sekai.play import input_manager, shape
 from sekai.play.common import PlayLevelMemory
 from sekai.play.custom_elements import spawn_custom
 from sekai.play.dynamic_stage import DynamicStage
@@ -171,6 +172,7 @@ class BaseNote(PlayArchetype):
     next_ref: EntityRef[BaseNote] = imported(name="next")
     prev_ref: EntityRef[BaseNote] = imported(name="prev")
     effect_kind: NoteEffectKind = imported(name="effectKind")
+    trigger_ref: EntityRef[shape.ShapeTrigger] = imported(name="trigger")
 
     # Score order is independent of the imported slide next/prev links.
     score_next_ref: EntityRef[BaseNote] = entity_data()
@@ -851,6 +853,8 @@ class BaseNote(PlayArchetype):
             )
         if self.is_scored:
             self.result.haptic = get_note_haptic_feedback(self.kind, self.result.judgment)
+            if self.trigger_ref.index > 0 and note_fires_triggers(self.kind, self.result.judgment):
+                shape.ShapeTriggerShot.spawn(trigger=self.trigger_ref.index)
         self.end_time = offset_adjusted_time()
         self.played_hit_effects = self.should_play_hit_effects
 
