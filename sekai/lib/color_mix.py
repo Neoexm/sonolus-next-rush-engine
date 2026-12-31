@@ -17,8 +17,8 @@ MIN_LAYER_WEIGHT = 1 / 512
 
 # Guide depths stay below 2**24, where 32-bit floats still hold every integer.
 GUIDE_LANE_STEPS = 50
-GUIDE_MAX_LANE_STEP = 4000
-GUIDE_KINDS = 8
+GUIDE_MAX_LANE_STEP = 3600
+GUIDE_KINDS = 9  # Damage connectors share the guide layers.
 GUIDE_BLOCKS = 127
 GUIDE_SLOTS = 2 + GUIDE_BLOCKS * MIX_LAYERS  # Active, normal, then the mixed colors.
 

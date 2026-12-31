@@ -34,7 +34,12 @@ PURE = {
     GuideMixSprite.MAGENTA: (255, 0, 255),
 }
 FIRST_ID = 100
-GUIDE_KINDS = (ConnectorKind.GUIDE_NEUTRAL, ConnectorKind.GUIDE_RED, ConnectorKind.GUIDE_BLACK)
+GUIDE_KINDS = (
+    ConnectorKind.GUIDE_NEUTRAL,
+    ConnectorKind.GUIDE_RED,
+    ConnectorKind.GUIDE_BLACK,
+    ConnectorKind.DAMAGE,
+)
 
 
 def drawn_sprites(color: int, alpha: float) -> list[tuple[int, float]]:
@@ -121,6 +126,7 @@ class ColorMixTests(unittest.TestCase):
                 plain = get_connector_z(kind, 1, lane, active=False, layer=ConnectorLayer.TOP).z4
                 info = get_connector_render_info(kind, ConnectorLayer.TOP, 1, lane)
                 assert info.z_normal.z4 == plain
+                assert info.active_z4 == get_connector_z(kind, 1, lane, active=True, layer=ConnectorLayer.TOP).z4
                 guides.append([info.active_z4, plain])
                 for index in (0, 63, 126):
                     mixed = drawn_layers(0x68C0C1, 1, index, (1.0, 0.0, 0.0, plain))
