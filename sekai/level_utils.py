@@ -14,6 +14,7 @@ from sonolus.script.archetype import PlayArchetype
 from sonolus.script.level import Level, LevelData
 from sonolus.script.timing import TimescaleEase
 
+from sekai.lib.color_mix import NO_COLOR
 from sekai.lib.connector import ConnectorKind, ConnectorLayer, SegmentPresentation, get_connector_base_kind
 from sekai.lib.ease import EaseType, ease_overshoot
 from sekai.lib.layout import FlickDirection, StageRotationCenter, StageTransformAnchor, ZoomVerticalAlign
@@ -202,6 +203,7 @@ class LevelNote:
     is_separator: bool = False
     segment_kind: ConnectorKind = ConnectorKind.NONE
     segment_alpha: float = 1.0
+    segment_color: int = NO_COLOR
     segment_layer: ConnectorLayer = ConnectorLayer.TOP
     segment_through_judge_line: bool = False
     segment_presentation: SegmentPresentation = SegmentPresentation.DEFAULT
@@ -349,6 +351,7 @@ def build_level(
             "is_separator": level_note.is_separator or force_separator,
             "segment_kind": level_note.segment_kind,
             "segment_alpha": level_note.segment_alpha,
+            "segment_color": level_note.segment_color,
             "segment_layer": level_note.segment_layer,
             "segment_through_judge_line": level_note.segment_through_judge_line,
             "segment_presentation": level_note.segment_presentation,
