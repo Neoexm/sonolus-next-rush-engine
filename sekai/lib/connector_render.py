@@ -86,7 +86,7 @@ def draw_visible_connector(
     current_time: float,
 ):
     if connector.color >= 0:
-        style = get_mixed_connector_render_info(connector.render_info, connector.color, segment_head.lane)
+        style = get_mixed_connector_render_info(connector.render_info, connector.color, connector.index)
         draw_styled_connector(connector, style, head, tail, segment_head, segment_tail, visual_state, current_time)
     else:
         draw_styled_connector(

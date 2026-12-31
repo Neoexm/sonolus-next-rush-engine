@@ -21,7 +21,7 @@ from sonolus.script.values import alloc
 from sonolus.script.vec import Vec2
 
 from sekai.lib.buckets import SLIDE_TICK_JUDGMENT_WINDOW
-from sekai.lib.color_mix import ColorMixSprite, NoSprite, mix_order
+from sekai.lib.color_mix import ColorMixSprite, NoSprite
 from sekai.lib.ease import (
     EaseType,
     ease,
@@ -754,20 +754,16 @@ class MixedConnectorRenderInfo(Record):
 type ConnectorStyle = ConnectorRenderInfo | MixedConnectorRenderInfo
 
 
-def get_mixed_connector_render_info(
-    info: ConnectorRenderInfo, color: int, segment_head_lane: float
-) -> MixedConnectorRenderInfo:
-    result = MixedConnectorRenderInfo(
+def get_mixed_connector_render_info(info: ConnectorRenderInfo, color: int, index: int) -> MixedConnectorRenderInfo:
+    return MixedConnectorRenderInfo(
         base_kind=info.base_kind,
-        normal_sprite=ColorMixSprite.of(color),
+        normal_sprite=ColorMixSprite.of(color, index),
         active_sprite=NoSprite(0),
         z_normal=+info.z_normal,
         active_z4=0,
         alpha=info.alpha,
         quality=info.quality,
     )
-    result.z_normal.z4 = mix_order(segment_head_lane, get_connector_depth_order(info.base_kind))
-    return result
 
 
 def get_connector_render_info(

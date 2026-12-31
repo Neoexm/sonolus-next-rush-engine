@@ -9,7 +9,7 @@ from sonolus.script.record import Record
 from sonolus.script.sprite import Sprite
 
 from sekai.lib import archetype_names
-from sekai.lib.color_mix import ColorMixSprite, has_guide_color, mix_order
+from sekai.lib.color_mix import ColorMixSprite, has_guide_color
 from sekai.lib.connector import (
     CONNECTOR_ZERO_SIZE_FALLBACK,
     ActiveConnectorKind,
@@ -20,7 +20,6 @@ from sekai.lib.connector import (
     get_active_connector_sprites,
     get_connector_alpha_option,
     get_connector_base_kind,
-    get_connector_depth_order,
     get_connector_fractions,
     get_connector_quality_option,
     get_connector_z,
@@ -83,6 +82,7 @@ class PreviewConnector(PreviewArchetype):
             segment_tail_alpha=self.segment_tail.segment_alpha,
             layer=self.segment_head.segment_layer,
             color=self.segment_head.segment_color,
+            index=self.index,
         )
 
     @property
@@ -133,6 +133,7 @@ def draw_connector(
     segment_tail_alpha: float,
     layer: ConnectorLayer,
     color: int,
+    index: int,
 ):
     if head_target_time == tail_target_time:
         return
@@ -198,7 +199,7 @@ def draw_connector(
             assert_never(base_kind)
 
     mixed = is_guide_connector(base_kind) and has_guide_color(color)
-    mixed_sprite = ColorMixSprite.of(max(0, color))
+    mixed_sprite = ColorMixSprite.of(max(0, color), index)
 
     head_alpha = lerp(
         segment_head_alpha,
@@ -566,8 +567,6 @@ def draw_preview_connector_piece(
         z = get_connector_z(
             kind, get_adjusted_time(segment_head_target_time, col), segment_head_lane, active=False, layer=layer
         )
-        if isinstance(sprite, ColorMixSprite):
-            z.z4 = mix_order(segment_head_lane, get_connector_depth_order(get_connector_base_kind(kind)))
         start_y = preview_axis_to_y(start_axis, col)
         end_y = preview_axis_to_y(end_axis, col)
         for layout in layout_preview_slide_connector_segment(

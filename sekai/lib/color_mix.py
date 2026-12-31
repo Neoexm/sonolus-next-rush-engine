@@ -7,11 +7,11 @@ from sonolus.script.record import Record
 from sonolus.script.sprite import Sprite
 from sonolus.script.vec import Vec2
 
-from sekai.lib.layer import NOTE_ORDER_UNIT
 from sekai.lib.skin import ActiveSkin, GuideMixSprite
 
 NO_COLOR = -1
 MIX_LAYERS = 4
+MIX_ORDER_BASE = 1024  # Above the lane order of other guides.
 MIN_LAYER_WEIGHT = 1 / 512
 
 
@@ -37,9 +37,10 @@ class ColorMixSprite(Record):
     # Top to bottom.
     sprites: Array[int, Dim[4]]
     weights: Array[float, Dim[4]]
+    order: float
 
     @classmethod
-    def of(cls, color: int) -> ColorMixSprite:
+    def of(cls, color: int, index: int) -> ColorMixSprite:
         r = floor(color / 65536) % 256 / 255
         g = floor(color / 256) % 256 / 255
         b = color % 256 / 255
@@ -57,6 +58,7 @@ class ColorMixSprite(Record):
         return cls(
             sprites=Array(secondary, primary, GuideMixSprite.WHITE, GuideMixSprite.BLACK),
             weights=Array(middle - low, high - middle, low, 1 - high),
+            order=MIX_ORDER_BASE + index * MIX_LAYERS,
         )
 
     @property
@@ -66,12 +68,16 @@ class ColorMixSprite(Record):
     def sprite(self, layer: int) -> Sprite:
         return ActiveSkin.guide_mix[self.sprites[layer]]
 
+    def layer_z(self, z: tuple[float, float, float, float], layer: int) -> tuple[float, float, float, float]:
+        # Each connector has its own block of layers, so overlapping guides never interleave.
+        return z[0], z[1], z[2], self.order + MIX_LAYERS - 1 - layer
+
     def draw(self, quad: QuadLike, z: tuple[float, float, float, float], a: float = 1.0):
         covered = 0.0
         for i in range(MIX_LAYERS):
             weight = self.weights[i]
             if weight >= MIN_LAYER_WEIGHT:
-                self.sprite(i).draw(quad, z=layer_z(z, i), a=layer_alpha(weight, covered, a))
+                self.sprite(i).draw(quad, z=self.layer_z(z, i), a=layer_alpha(weight, covered, a))
                 covered += weight
 
     def draw_curved_lr(
@@ -81,19 +87,12 @@ class ColorMixSprite(Record):
         for i in range(MIX_LAYERS):
             weight = self.weights[i]
             if weight >= MIN_LAYER_WEIGHT:
-                self.sprite(i).draw_curved_lr(quad, cp1, cp2, n, z=layer_z(z, i), a=layer_alpha(weight, covered, a))
+                self.sprite(i).draw_curved_lr(
+                    quad, cp1, cp2, n, z=self.layer_z(z, i), a=layer_alpha(weight, covered, a)
+                )
                 covered += weight
 
 
 def layer_alpha(weight: float, covered: float, alpha: float) -> float:
     # The layers above already cover part of this one.
     return min(1.0, alpha * weight / max(1 - alpha * covered, 1e-6))
-
-
-def layer_z(z: tuple[float, float, float, float], layer: int) -> tuple[float, float, float, float]:
-    return z[0], z[1], z[2], z[3] + (MIX_LAYERS - 1 - layer) * NOTE_ORDER_UNIT
-
-
-def mix_order(lane: float, order: int) -> float:
-    # Keep layers of overlapping guides from interleaving.
-    return abs(lane) + (1 / 20) * (lane > 0) + order * MIX_LAYERS * NOTE_ORDER_UNIT

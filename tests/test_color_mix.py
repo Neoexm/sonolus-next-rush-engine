@@ -7,7 +7,8 @@ from sonolus.script.quad import Quad
 from sonolus.script.sprite import Sprite, SpriteGroup
 from sonolus.script.vec import Vec2
 
-from sekai.lib.color_mix import NO_COLOR, ColorMixSprite, has_guide_color, mix_order
+from sekai.lib.color_mix import NO_COLOR, ColorMixSprite, has_guide_color
+from sekai.lib.connector import ConnectorKind, ConnectorLayer, get_connector_z
 from sekai.lib.skin import ActiveSkin, GuideMixSprite
 
 PURE = {
@@ -23,7 +24,7 @@ PURE = {
 FIRST_ID = 100
 
 
-def drawn_layers(color: int, alpha: float, z=(1.0, 0.0, 0.0, 0.0)) -> list[tuple[float, GuideMixSprite, float]]:
+def drawn_layers(color: int, alpha: float, index: int = 0) -> list[tuple[float, GuideMixSprite, float]]:
     layers = []
 
     def record(sprite: Sprite, quad: Quad, z: tuple[float, ...], a: float):
@@ -31,7 +32,7 @@ def drawn_layers(color: int, alpha: float, z=(1.0, 0.0, 0.0, 0.0)) -> list[tuple
 
     quad = Quad(bl=Vec2(0, 0), br=Vec2(1, 0), tl=Vec2(0, 1), tr=Vec2(1, 1))
     with patch.object(Sprite, "draw", record):
-        ColorMixSprite.of(color).draw(quad, z=z, a=alpha)
+        ColorMixSprite.of(color, index).draw(quad, z=(1.0, 0.0, 0.0, 0.0), a=alpha)
     return sorted(layers)
 
 
@@ -82,11 +83,18 @@ class ColorMixTests(unittest.TestCase):
         for sprite, (r, g, b) in PURE.items():
             assert [layer[1:] for layer in drawn_layers(r << 16 | g << 8 | b, 0.7)] == [(sprite, 0.7)]
 
-    def test_overlapping_guides_do_not_interleave(self):
-        lower = drawn_layers(0x68C0C1, 1, (1.0, 0.0, 0.0, mix_order(-5.5, 0)))
-        upper = drawn_layers(0xF84828, 1, (1.0, 0.0, 0.0, mix_order(-5.5, 1)))
-        assert len(lower) == 4
-        assert max(z for z, *_ in lower) < min(z for z, *_ in upper)
+    def test_overlapping_mixed_guides_do_not_interleave(self):
+        for index in (0, 1, 20000):
+            lower = drawn_layers(0x68C0C1, 1, index)
+            upper = drawn_layers(0xF84828, 1, index + 1)
+            assert len(lower) == 4
+            assert max(z for z, *_ in lower) < min(z for z, *_ in upper)
+
+    def test_other_guides_stay_out_of_the_layers(self):
+        mixed = min(z for z, *_ in drawn_layers(0x808080, 1))
+        for lane in (-20, -5.5, 0, 5.5, 20):
+            for kind in (ConnectorKind.GUIDE_NEUTRAL, ConnectorKind.GUIDE_RED, ConnectorKind.GUIDE_BLACK):
+                assert get_connector_z(kind, 1, lane, active=False, layer=ConnectorLayer.TOP).z4 < mixed
 
     def test_unset_color_or_old_skin_keeps_the_kind(self):
         assert not has_guide_color(NO_COLOR)
