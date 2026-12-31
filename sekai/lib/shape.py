@@ -24,6 +24,7 @@ from sekai.lib.layout import (
     tilt_width_factor,
     transform_vec,
 )
+from sekai.lib.options import Options
 from sekai.lib.shape_trigger import shape_group_alpha, shape_group_at, shape_group_pulse, shape_trigger_at
 from sekai.lib.skin import ActiveSkin
 
@@ -108,6 +109,17 @@ def shape_pose_at(first_change_ref: EntityRef, t: float) -> ShapePose:
         result.rotate = lerp(result.rotate, end.rotate, frac)
         result.x_scale = lerp(result.x_scale, end.x_scale, frac)
         result.y_scale = lerp(result.y_scale, end.y_scale, frac)
+    return result
+
+
+def is_detail_visible(detail: float) -> bool:
+    return detail <= Options.shape_detail + 1e-3
+
+
+def first_visible_part[T: EntityRef](part_ref: T) -> T:
+    result = +part_ref
+    while result.index > 0 and not is_detail_visible(result.get().detail):
+        result.index = result.get().next_ref.index
     return result
 
 

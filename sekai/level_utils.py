@@ -196,6 +196,7 @@ class LevelShapePart:
         tuple[float, float],
     ]
     color: int = NO_COLOR
+    detail: float = 0.0
 
 
 @dataclass
@@ -256,6 +257,7 @@ class LevelShape:
     layer: ShapeLayer = ShapeLayer.MIDDLE
     order: int = 0
     group: LevelShapeGroup | None = None
+    detail: float = 0.0
 
 
 @dataclass
@@ -809,6 +811,7 @@ def _build_shape(level_shape: LevelShape, stage: DynamicStage | None) -> list[Pl
             x4=part.points[3][0],
             y4=part.points[3][1],
             color=part.color,
+            detail=part.detail,
         )
         for part in level_shape.parts
     ]
@@ -833,6 +836,7 @@ def _build_shape(level_shape: LevelShape, stage: DynamicStage | None) -> list[Pl
         first_change_ref=changes[0].ref(),
         layer=level_shape.layer,
         order=level_shape.order,
+        detail=level_shape.detail,
     )
     if stage is not None:
         shape.stage_ref = stage.ref()

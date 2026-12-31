@@ -24,7 +24,7 @@ from sekai.lib.ease import EaseType
 from sekai.lib.initialization import sort_entities_by_time
 from sekai.lib.layout import IDENTITY_STAGE_SCREEN_TRANSFORM
 from sekai.lib.options import Options
-from sekai.lib.shape import ShapeLayer, draw_shape, shape_end_time
+from sekai.lib.shape import ShapeLayer, draw_shape, first_visible_part, is_detail_visible, shape_end_time
 from sekai.lib.shape_trigger import ShapeGroupState, ShapeTriggerAction, fire_shape_triggers, note_fires_triggers
 from sekai.lib.streams import Streams
 from sekai.watch.dynamic_stage import WatchDynamicStage
@@ -43,10 +43,12 @@ class WatchShapePart(WatchArchetype):
     x4: float = imported()
     y4: float = imported()
     color: int = imported(default=NO_COLOR)
+    detail: float = imported()
     next_ref: EntityRef[WatchShapePart] = imported(name="next")
 
     def preprocess(self):
         self.color = resolve_guide_color(self.color)
+        self.next_ref @= first_visible_part(self.next_ref)
 
     def spawn_time(self) -> float:
         return 1e8
@@ -246,6 +248,7 @@ class WatchShape(WatchArchetype):
     layer: ShapeLayer = imported(default=ShapeLayer.MIDDLE)
     order: int = imported()
     group_ref: EntityRef[WatchShapeGroup] = imported(name="group")
+    detail: float = imported()
 
     start_time: float = entity_data()
     end_time: float = entity_data()
@@ -254,7 +257,8 @@ class WatchShape(WatchArchetype):
     def preprocess(self):
         self.start_time = 1e8
         self.end_time = 1e8
-        if self.first_change_ref.index > 0:
+        self.first_part_ref @= first_visible_part(self.first_part_ref)
+        if self.first_change_ref.index > 0 and is_detail_visible(self.detail):
             init_event_list(self.first_change_ref)
             self.start_time = self.first_change_ref.get().time
             self.end_time = shape_end_time(self.first_change_ref)

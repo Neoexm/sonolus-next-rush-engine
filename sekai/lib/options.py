@@ -400,6 +400,16 @@ class Options:
         step=0.1,
         unit=StandardText.PERCENTAGE_UNIT,
     )
+    shape_detail: float = slider_option(
+        name="Shape Detail",
+        category=graphics,
+        scope="Rush",
+        default=1,
+        min=0,
+        max=1,
+        step=0.1,
+        unit=StandardText.PERCENTAGE_UNIT,
+    )
     note_margin: float = slider_option(
         name="Note Margin",
         category=graphics,
@@ -542,6 +552,7 @@ class Options:
         StandardText.STAGE,
         "Slide Quality",
         "Guide Quality",
+        "Shape Detail",
         "Note Margin",
         "Alternative Approach Curve",
         "Disable Timescale",

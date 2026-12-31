@@ -207,6 +207,7 @@ Shape coordinates are in lane widths at the judge line. `0, 0` is the stage's pi
   * TOP = 2: Above the notes.
 * **order (int)**: Order within the layer, from -127 to 127. Higher values are drawn on top. Defaults to 0.
 * **group (ref?[ShapeGroup])**: The group whose triggers change the shape.
+* **detail (float)**: The lowest Shape Detail setting that shows the shape, from 0 to 1. Use higher values for small extras, so slow devices can skip them. Defaults to 0, which always shows it.
 
 ## ShapePart
 
@@ -216,6 +217,7 @@ A quad of a **Shape**.
 
 * **x1, y1, x2, y2, x3, y3, x4, y4 (float)**: The corners, in order around the quad. Repeat a corner to make a triangle.
 * **color (int)**: The color as `0xRRGGBB`. Defaults to -1, which uses the color of the shape.
+* **detail (float)**: The lowest Shape Detail setting that shows the part, from 0 to 1. Defaults to 0.
 * **next (ref?[ShapePart])**: A reference to the next part. Later parts are drawn on top.
 
 ## ShapeChange

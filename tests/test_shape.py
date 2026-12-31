@@ -17,7 +17,15 @@ from sekai.lib.color_mix import NO_COLOR, color_channels, resolve_guide_color
 from sekai.lib.ease import EaseType
 from sekai.lib.guide_colors import GUIDE_FLAT_COLORS
 from sekai.lib.layout import IDENTITY_STAGE_SCREEN_TRANSFORM, DynamicLayout, Layout, transformed_vec_at
-from sekai.lib.shape import ShapeLayer, ShapePlacement, ShapePose, draw_shape, shape_end_time, shape_pose_at
+from sekai.lib.shape import (
+    ShapeLayer,
+    ShapePlacement,
+    ShapePose,
+    draw_shape,
+    first_visible_part,
+    shape_end_time,
+    shape_pose_at,
+)
 from sekai.lib.skin import ActiveSkin, GuideMixSprite
 
 
@@ -112,6 +120,22 @@ class ShapeTests(unittest.TestCase):
         assert drawn[:2] == [-1, swatches + 7]
         assert all(0 <= sprite < swatches for sprite in drawn[3:-2])
         assert drawn[-2:] == [-1, swatches + 20]
+
+    def test_detail_setting_skips_parts(self):
+        parts = linked([part(), part(), part(), part()])
+        for item, detail in zip(parts.items, (0.5, 0, 0.3, 1), strict=True):
+            item.detail = detail
+        for setting, expected in ((0, [2]), (0.3, [2, 3]), (3 * 0.1, [2, 3]), (0.5, [1, 2, 3]), (1, [1, 2, 3, 4])):
+            with (
+                self.subTest(setting=setting),
+                patch.object(shape, "Options", SimpleNamespace(shape_detail=setting)),
+            ):
+                shown = []
+                ref: Any = first_visible_part(parts)
+                while ref.index > 0:
+                    shown.append(ref.index)
+                    ref = first_visible_part(ref.get().next_ref)
+                assert shown == expected
 
     def test_shape_ends_only_when_it_fades_out(self):
         assert shape_end_time(linked([change(1), change(4, alpha=0)])) == 4

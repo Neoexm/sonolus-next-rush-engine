@@ -380,6 +380,20 @@ title.fr = "Qualité des Guides"
 title.ru = "Качество гайда"
 title.ja = "ガイドの品質"
 
+[options.shape_detail]
+title.en = "Shape Detail"
+title.vi = "Độ chi tiết hình khối"
+title.ko = "도형 디테일"
+title.fr = "Détail des Formes"
+title.ru = "Детализация фигур"
+title.ja = "図形の細かさ"
+description.en = "Lower values hide the shapes that a chart marks as extra detail. This helps on slow devices."
+description.vi = "Giá trị thấp hơn sẽ ẩn các hình khối được đánh dấu là chi tiết phụ. Hữu ích cho thiết bị yếu."
+description.ko = "값을 낮추면 채보에서 추가 디테일로 표시된 도형을 숨깁니다. 느린 기기에서 유용합니다."
+description.fr = "Les valeurs basses masquent les formes marquées comme détails par la partition. Utile sur les appareils lents."
+description.ru = "Низкие значения скрывают фигуры, отмеченные в чарте как дополнительные детали. Помогает на слабых устройствах."
+description.ja = "値を下げると、譜面で細部として指定された図形を非表示にします。動作の重い端末で役立ちます。"
+
 [options.note_margin]
 title.en = "Note Margin"
 title.vi = "Cách lề Note"
