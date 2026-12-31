@@ -280,6 +280,7 @@ class WatchConnector(WatchArchetype):
                 self.tail,
                 time(),
                 CONNECTOR_LENIENCY,
+                self.segment_head.hitbox_reach,
             )
             draw_connector_hitbox_overlay(bounds, 0.6)
 

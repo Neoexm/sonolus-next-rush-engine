@@ -19,6 +19,7 @@ class LevelConfig:
     score_mode: ScoreMode
     dynamic_stages: bool
     has_stage_transforms: bool
+    has_custom_hitboxes: bool
     skip_default_stage: bool
     ui_version: Version
     particle_version: Version

@@ -2668,6 +2668,21 @@ class Hitbox(Record):
     bounds: Quad
 
 
+class HitboxReach(Record):
+    """How far a touch area reaches past the note, in lanes of its stage. Negative values keep the default."""
+
+    sides: float
+    up: float
+    down: float
+
+    @property
+    def is_custom(self) -> bool:
+        return self.sides >= 0 or self.up >= 0 or self.down >= 0
+
+
+DEFAULT_HITBOX_REACH = HitboxReach(sides=-1.0, up=-1.0, down=-1.0)
+
+
 class LayoutTransform(Record):
     t: float
     w_scale: float
@@ -2770,6 +2785,7 @@ def compute_hitbox(
     stage_transform: StageScreenTransform,
     stage_bounds: Interval = DEFAULT_STAGE_BOUNDS,
     height_limit: float = JUDGMENT_HEIGHT,
+    reach: HitboxReach = DEFAULT_HITBOX_REACH,
 ) -> Hitbox:
     tilt = transform.stage_tilt
     travel = approach_at_tilt(1 - y_offset, tilt)
@@ -2812,10 +2828,16 @@ def compute_hitbox(
         margin_growth = (scale - 1) * (first - stage_bounds.start) * width_factor
         outer_left = first_point - horizontal * ((JUDGMENT_SIDE_MARGIN + margin_growth) * lane_w)
         outer_right = last_point + horizontal * ((JUDGMENT_SIDE_MARGIN + margin_growth) * lane_w)
-        reach = leniency / max(scale, 1e-6)
-        if lane - size - reach <= first <= lane + size + reach or (bound_l - outer_left).dot(horizontal) < 0:
+        lane_leniency = leniency / max(scale, 1e-6)
+        if (
+            lane - size - lane_leniency <= first <= lane + size + lane_leniency
+            or (bound_l - outer_left).dot(horizontal) < 0
+        ):
             bound_l @= outer_left
-        if lane - size - reach <= last <= lane + size + reach or (bound_r - outer_right).dot(horizontal) > 0:
+        if (
+            lane - size - lane_leniency <= last <= lane + size + lane_leniency
+            or (bound_r - outer_right).dot(horizontal) > 0
+        ):
             bound_r @= outer_right
     if height_limit == inf:
         upper_extent = 0
@@ -2824,6 +2846,16 @@ def compute_hitbox(
             distance = (corner - bound_l).dot(up)
             upper_extent = max(upper_extent, distance)
             lower_extent = max(lower_extent, -distance)
+    if reach.is_custom:
+        lane_width = width_factor * lane_w * stage_transform.scale
+        note_extent = NOTE_BODY_HEIGHT / (2 * NOTE_REFERENCE_LANE_WIDTH)
+        if reach.sides >= 0:
+            bound_l @= target_l - horizontal * (reach.sides * lane_width)
+            bound_r @= target_r + horizontal * (reach.sides * lane_width)
+        if reach.up >= 0:
+            upper_extent = max(reach.up, note_extent) * lane_width
+        if reach.down >= 0:
+            lower_extent = max(reach.down, note_extent) * lane_width
     bound_bl = bound_l - up * lower_extent
     bound_br = bound_r - up * lower_extent
     bound_tl = bound_l + up * upper_extent
@@ -2848,6 +2880,7 @@ def compute_hitbox_at_time(
     stage_transform: StageScreenTransform,
     stage_bounds: Interval = DEFAULT_STAGE_BOUNDS,
     height_limit: float = JUDGMENT_HEIGHT,
+    reach: HitboxReach = DEFAULT_HITBOX_REACH,
 ) -> Hitbox:
     return compute_hitbox(
         camera_layout_transform_at_time(target_time),
@@ -2858,6 +2891,7 @@ def compute_hitbox_at_time(
         stage_transform=stage_transform,
         stage_bounds=stage_bounds,
         height_limit=height_limit,
+        reach=reach,
     )
 
 

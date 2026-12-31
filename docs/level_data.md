@@ -270,6 +270,8 @@ Comprised of many archetypes according to the following naming scheme:
   * DOWN_OMNI = 3
   * DOWN_LEFT = 4
   * DOWN_RIGHT = 5
+* **hitboxSides (float)**: How far the touch area reaches past each side of the note, in lanes of its stage. 0 is exactly as wide as the note. Defaults to -1, which uses the normal margins.
+* **hitboxUp (float)**, **hitboxDown (float)**: How far the touch area reaches above and below the center of the note, in lanes of its stage. It always covers the note itself. Defaults to -1, which uses the normal height. A slide uses the values of the head of each segment.
 * **next (ref[Note])**: [Editor] A reference to the next note in the slide, if any.
 * **activeHead (ref?[Note])**: An optional reference to the starting note of the note's slide section.
 * **isAttached (bool)**: Whether this note's **lane, size**, and effective **timescale** should be calculated from **attachHead** and **attachTail**.

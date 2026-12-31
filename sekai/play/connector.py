@@ -302,6 +302,7 @@ class Connector(PlayArchetype):
                     self.tail,
                     offset_adjusted_time(),
                     get_connector_input_leniency(self.kind, base_kind=self.render_info.base_kind),
+                    self.segment_head.hitbox_reach,
                 )
                 info.input_frame = input_manager.InputState.frame
                 info.input_kind = self.kind
@@ -624,7 +625,7 @@ class SlideManager(PlayArchetype):
                 and t - tail.target_time < (get_note_window(head.kind, False).bad.end if head.is_scored else 5 / 60)
             ):
                 bounds = note.compute_slide_input_bounds(
-                    tail.connector_ease, tail, tail, t, get_connector_input_leniency(kind)
+                    tail.connector_ease, tail, tail, t, get_connector_input_leniency(kind), head.hitbox_reach
                 )
                 held = self.accept_hold_input(kind, bounds, frame)
         if held:

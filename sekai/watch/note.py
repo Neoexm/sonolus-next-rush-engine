@@ -35,6 +35,7 @@ from sekai.lib.layout import (
     ElevationProjectionPreparation,
     FlickDirection,
     Hitbox,
+    HitboxReach,
     LayoutTransform,
     NoteElevationPreparation,
     NoteStageParams,
@@ -143,6 +144,9 @@ class WatchBaseNote(WatchArchetype):
     next_ref: EntityRef[WatchBaseNote] = imported(name="next")
     prev_ref: EntityRef[WatchBaseNote] = imported(name="prev")
     effect_kind: NoteEffectKind = imported(name="effectKind")
+    hitbox_sides: float = imported(name="hitboxSides", default=-1)
+    hitbox_up: float = imported(name="hitboxUp", default=-1)
+    hitbox_down: float = imported(name="hitboxDown", default=-1)
 
     kind: NoteKind = entity_data()
     # 0: untouched, 1: initialized for score sorting, 2: stage/timeline geometry ready.
@@ -275,6 +279,7 @@ class WatchBaseNote(WatchArchetype):
                 stage_transform=self.stage_transform_at(self.target_time).to_screen_transform(),
                 stage_bounds=self.input_geometry(InputGeometryContext.at(self.target_time)).stage_bounds,
                 height_limit=hitbox_height_limit(self.kind, self.direction),
+                reach=self.hitbox_reach,
             )
 
         if is_replay():
@@ -516,6 +521,7 @@ class WatchBaseNote(WatchArchetype):
                 connection_head.next_ref.get(),
                 t,
                 get_leniency(self.kind),
+                self.hitbox_reach,
             )
         else:
             result @= self.hitbox.bounds
@@ -952,6 +958,10 @@ class WatchBaseNote(WatchArchetype):
         return True
 
     @property
+    def hitbox_reach(self) -> HitboxReach:
+        return HitboxReach(sides=self.hitbox_sides, up=self.hitbox_up, down=self.hitbox_down)
+
+    @property
     def has_time_attachment(self) -> bool:
         return self.is_attached and self.attach_head_ref.get().beat != self.attach_tail_ref.get().beat
 
@@ -997,7 +1007,7 @@ class WatchBaseNote(WatchArchetype):
 
 
 def compute_slide_input_bounds(
-    ease_type: EaseType, head: WatchBaseNote, tail: WatchBaseNote, t: float, leniency: float
+    ease_type: EaseType, head: WatchBaseNote, tail: WatchBaseNote, t: float, leniency: float, reach: HitboxReach
 ) -> Quad:
     head_ease_frac = head.head_ease_frac
     tail_ease_frac = tail.tail_ease_frac
@@ -1059,6 +1069,7 @@ def compute_slide_input_bounds(
             lerp(head_geometry.stage_bounds.start, tail_geometry.stage_bounds.start, input_interp_frac),
             lerp(head_geometry.stage_bounds.end, tail_geometry.stage_bounds.end, input_interp_frac),
         ),
+        reach=reach,
     ).bounds
 
 

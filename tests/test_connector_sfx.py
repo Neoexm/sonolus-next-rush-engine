@@ -14,6 +14,7 @@ from sonolus.script.vec import Vec2
 
 from sekai.lib import connector as lib
 from sekai.lib.ease import EaseType
+from sekai.lib.layout import DEFAULT_HITBOX_REACH
 from sekai.lib.note import NoteKind
 from sekai.play import connector as play
 from sekai.play import initialization as play_init
@@ -42,6 +43,7 @@ class Hold:
             is_scored=True,
             timescale_group=0,
             hitbox=Namespace(bounds=bounds),
+            hitbox_reach=DEFAULT_HITBOX_REACH,
             active_connector_info=Namespace(
                 input_bounds=bounds,
                 input_kind=kind,

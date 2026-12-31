@@ -42,6 +42,7 @@ from sekai.lib.layout import (
     ElevationProjectionPreparation,
     FlickDirection,
     Hitbox,
+    HitboxReach,
     JudgmentType,
     Layout,
     LayoutTransform,
@@ -169,6 +170,9 @@ class BaseNote(PlayArchetype):
     next_ref: EntityRef[BaseNote] = imported(name="next")
     prev_ref: EntityRef[BaseNote] = imported(name="prev")
     effect_kind: NoteEffectKind = imported(name="effectKind")
+    hitbox_sides: float = imported(name="hitboxSides", default=-1)
+    hitbox_up: float = imported(name="hitboxUp", default=-1)
+    hitbox_down: float = imported(name="hitboxDown", default=-1)
 
     # Score order is independent of the imported slide next/prev links.
     score_next_ref: EntityRef[BaseNote] = entity_data()
@@ -294,6 +298,8 @@ class BaseNote(PlayArchetype):
         self.data_init_done = 2
 
     def preprocess(self):
+        if self.hitbox_reach.is_custom:
+            LevelConfig.has_custom_hitboxes = True
         self.frame_progress.time = inf
         self.spawn_eligibility_time = inf
         self.scheduled_spawn_time = inf
@@ -348,6 +354,7 @@ class BaseNote(PlayArchetype):
                 stage_transform=self.stage_transform_at(self.target_time).to_screen_transform(),
                 stage_bounds=self.input_geometry(InputGeometryContext.at(self.target_time)).stage_bounds,
                 height_limit=hitbox_height_limit(self.kind, self.direction),
+                reach=self.hitbox_reach,
             )
 
         if start_time < inf:
@@ -745,7 +752,9 @@ class BaseNote(PlayArchetype):
                     break
         if tail.index <= 0:
             tail @= head
-        return compute_slide_input_bounds(head.get().connector_ease, head.get(), tail.get(), t, get_leniency(self.kind))
+        return compute_slide_input_bounds(
+            head.get().connector_ease, head.get(), tail.get(), t, get_leniency(self.kind), self.hitbox_reach
+        )
 
     @property
     def is_tail(self) -> bool:
@@ -1079,6 +1088,7 @@ class BaseNote(PlayArchetype):
                 connection_head.next_ref.get(),
                 t,
                 get_leniency(self.kind),
+                self.hitbox_reach,
             )
         else:
             result @= self.hitbox.bounds
@@ -1645,6 +1655,10 @@ class BaseNote(PlayArchetype):
             return True
 
     @property
+    def hitbox_reach(self) -> HitboxReach:
+        return HitboxReach(sides=self.hitbox_sides, up=self.hitbox_up, down=self.hitbox_down)
+
+    @property
     def has_time_attachment(self) -> bool:
         return self.is_attached and self.attach_head_ref.get().beat != self.attach_tail_ref.get().beat
 
@@ -1689,7 +1703,9 @@ class BaseNote(PlayArchetype):
         return ref.get()
 
 
-def compute_slide_input_bounds(ease_type: EaseType, head: BaseNote, tail: BaseNote, t: float, leniency: float) -> Quad:
+def compute_slide_input_bounds(
+    ease_type: EaseType, head: BaseNote, tail: BaseNote, t: float, leniency: float, reach: HitboxReach
+) -> Quad:
     head_ease_frac = head.head_ease_frac
     tail_ease_frac = tail.tail_ease_frac
     if head.beat == tail.beat and (head.has_time_attachment or tail.has_time_attachment):
@@ -1765,6 +1781,7 @@ def compute_slide_input_bounds(ease_type: EaseType, head: BaseNote, tail: BaseNo
             lerp(head_geometry.stage_bounds.start, tail_geometry.stage_bounds.start, input_interp_frac),
             lerp(head_geometry.stage_bounds.end, tail_geometry.stage_bounds.end, input_interp_frac),
         ),
+        reach=reach,
     ).bounds
 
 

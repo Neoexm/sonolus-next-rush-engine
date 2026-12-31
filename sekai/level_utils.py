@@ -210,6 +210,9 @@ class LevelNote:
     attach: LevelSlide | None = None
     style: NoteStyle = NoteStyle.DEFAULT
     elevation: float = 0.0
+    hitbox_sides: float = -1.0
+    hitbox_up: float = -1.0
+    hitbox_down: float = -1.0
 
 
 @dataclass
@@ -346,6 +349,9 @@ def build_level(
             "direction": level_note.direction,
             "style": level_note.style,
             "elevation": level_note.elevation,
+            "hitbox_sides": level_note.hitbox_sides,
+            "hitbox_up": level_note.hitbox_up,
+            "hitbox_down": level_note.hitbox_down,
             "connector_ease": level_note.connector_ease,
             "is_separator": level_note.is_separator or force_separator,
             "segment_kind": level_note.segment_kind,

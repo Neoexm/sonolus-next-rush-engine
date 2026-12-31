@@ -12,6 +12,7 @@ from sonolus.script.values import alloc
 from sekai.lib import archetype_names
 from sekai.lib.buckets import SLIDE_END_LOCKOUT_DURATION
 from sekai.lib.layout import DynamicLayout, Layout, segment_closeness_score, stage_aspect_ratio_locked
+from sekai.lib.level_config import LevelConfig
 from sekai.lib.note import NoteKind, get_note_window, is_head
 from sekai.lib.options import Options
 from sekai.play import note
@@ -25,7 +26,10 @@ def tap_center_score(touch, target) -> float:
     segment = target.hitbox.target
     axis = (segment.r - segment.l).normalize_or_zero()
     center = (segment.l + segment.r) / 2
-    distance = (touch.position - center).dot(axis)
+    offset = touch.position - center
+    if LevelConfig.has_custom_hitboxes:
+        return -offset.dot(offset)
+    distance = offset.dot(axis)
     return -distance * distance
 
 
