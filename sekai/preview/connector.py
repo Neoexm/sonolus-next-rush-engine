@@ -9,20 +9,24 @@ from sonolus.script.record import Record
 from sonolus.script.sprite import Sprite
 
 from sekai.lib import archetype_names
+from sekai.lib.color_mix import ColorMixSprite, has_guide_color, mix_order
 from sekai.lib.connector import (
     CONNECTOR_ZERO_SIZE_FALLBACK,
     ActiveConnectorKind,
     ConnectorKind,
     ConnectorLayer,
+    ConnectorSprite,
     GuideConnectorKind,
     get_active_connector_sprites,
     get_connector_alpha_option,
     get_connector_base_kind,
+    get_connector_depth_order,
     get_connector_fractions,
     get_connector_quality_option,
     get_connector_z,
     get_damage_connector_sprite,
     get_guide_connector_sprite,
+    is_guide_connector,
     masked_connector_extents_by_limits,
 )
 from sekai.lib.ease import EaseType, is_in_step_ease, is_step_ease, safe_unlerp_clamped
@@ -78,6 +82,7 @@ class PreviewConnector(PreviewArchetype):
             segment_tail_target_time=self.segment_tail.target_time,
             segment_tail_alpha=self.segment_tail.segment_alpha,
             layer=self.segment_head.segment_layer,
+            color=self.segment_head.segment_color,
         )
 
     @property
@@ -127,6 +132,7 @@ def draw_connector(
     segment_tail_target_time: float,
     segment_tail_alpha: float,
     layer: ConnectorLayer,
+    color: int,
 ):
     if head_target_time == tail_target_time:
         return
@@ -190,6 +196,9 @@ def draw_connector(
             pass
         case _:
             assert_never(base_kind)
+
+    mixed = is_guide_connector(base_kind) and has_guide_color(color)
+    mixed_sprite = ColorMixSprite.of(max(0, color))
 
     head_alpha = lerp(
         segment_head_alpha,
@@ -286,20 +295,36 @@ def draw_connector(
                 0,
                 1,
             )
-            draw_preview_connector_sample_span(
-                normal_sprite,
-                kind,
-                layer,
-                segment_head_target_time,
-                segment_head_lane,
-                last_sample,
-                next_sample,
-                last_target_time,
-                next_target_time,
-                last_axis,
-                next_axis,
-                a,
-            )
+            if mixed:
+                draw_preview_connector_sample_span(
+                    mixed_sprite,
+                    kind,
+                    layer,
+                    segment_head_target_time,
+                    segment_head_lane,
+                    last_sample,
+                    next_sample,
+                    last_target_time,
+                    next_target_time,
+                    last_axis,
+                    next_axis,
+                    a,
+                )
+            else:
+                draw_preview_connector_sample_span(
+                    normal_sprite,
+                    kind,
+                    layer,
+                    segment_head_target_time,
+                    segment_head_lane,
+                    last_sample,
+                    next_sample,
+                    last_target_time,
+                    next_target_time,
+                    last_axis,
+                    next_axis,
+                    a,
+                )
 
             last_sample @= next_sample
             last_alpha = next_alpha
@@ -384,7 +409,7 @@ def connector_sample_at(
 
 
 def draw_preview_connector_sample_span(
-    sprite: Sprite,
+    sprite: ConnectorSprite,
     kind: ConnectorKind,
     layer: ConnectorLayer,
     segment_head_target_time: float,
@@ -432,7 +457,7 @@ def draw_preview_connector_sample_span(
 
 
 def draw_masked_preview_connector_sample_span(
-    sprite: Sprite,
+    sprite: ConnectorSprite,
     kind: ConnectorKind,
     layer: ConnectorLayer,
     segment_head_target_time: float,
@@ -520,7 +545,7 @@ def append_connector_mask_crossing(split_fracs: VarArray[float, Dim[5]], start_d
 
 
 def draw_preview_connector_piece(
-    sprite: Sprite,
+    sprite: ConnectorSprite,
     kind: ConnectorKind,
     layer: ConnectorLayer,
     segment_head_target_time: float,
@@ -541,6 +566,8 @@ def draw_preview_connector_piece(
         z = get_connector_z(
             kind, get_adjusted_time(segment_head_target_time, col), segment_head_lane, active=False, layer=layer
         )
+        if isinstance(sprite, ColorMixSprite):
+            z.z4 = mix_order(segment_head_lane, get_connector_depth_order(get_connector_base_kind(kind)))
         start_y = preview_axis_to_y(start_axis, col)
         end_y = preview_axis_to_y(end_axis, col)
         for layout in layout_preview_slide_connector_segment(

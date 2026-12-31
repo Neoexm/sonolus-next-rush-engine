@@ -756,6 +756,7 @@ class FrameWorkTests(unittest.TestCase):
             stage_strip=False,
             paired_progress=False,
             render_info=SimpleNamespace(alpha=1),
+            color=-1,
             head=endpoint,
             tail=endpoint,
             segment_head=endpoint,

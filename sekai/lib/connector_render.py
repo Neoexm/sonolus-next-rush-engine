@@ -5,7 +5,9 @@ from typing import Any
 from sonolus.script.interval import lerp
 from sonolus.script.values import alloc
 
+from sekai.lib.color_mix import NO_COLOR, has_guide_color
 from sekai.lib.connector import (
+    ConnectorStyle,
     ConnectorVisualState,
     connector_outside_view,
     draw_connector,
@@ -13,6 +15,8 @@ from sekai.lib.connector import (
     get_connector_alpha_frac,
     get_connector_interp_frac,
     get_connector_render_info,
+    get_mixed_connector_render_info,
+    is_guide_connector,
     is_stage_strip,
 )
 from sekai.lib.ease import is_in_step_ease, safe_unlerp_clamped
@@ -52,6 +56,9 @@ def prepare_connector_render(connector: Any, head: Any, tail: Any):
         connector.segment_head.target_time,
         connector.segment_head.lane,
     )
+    connector.color = NO_COLOR
+    if is_guide_connector(connector.render_info.base_kind) and has_guide_color(connector.segment_head.segment_color):
+        connector.color = connector.segment_head.segment_color
     connector.ease_type = head.connector_ease
     connector.stage_strip = is_stage_strip(connector, head, tail)
     connector.paired_progress = (
@@ -71,6 +78,25 @@ def prepare_connector_render(connector: Any, head: Any, tail: Any):
 
 def draw_visible_connector(
     connector: Any,
+    head: Any,
+    tail: Any,
+    segment_head: Any,
+    segment_tail: Any,
+    visual_state: ConnectorVisualState,
+    current_time: float,
+):
+    if connector.color >= 0:
+        style = get_mixed_connector_render_info(connector.render_info, connector.color, segment_head.lane)
+        draw_styled_connector(connector, style, head, tail, segment_head, segment_tail, visual_state, current_time)
+    else:
+        draw_styled_connector(
+            connector, connector.render_info, head, tail, segment_head, segment_tail, visual_state, current_time
+        )
+
+
+def draw_styled_connector(
+    connector: Any,
+    style: ConnectorStyle,
     head: Any,
     tail: Any,
     segment_head: Any,
@@ -120,7 +146,7 @@ def draw_visible_connector(
 
     if connector.stage_strip and not head.stage_ref.get().props.mask_notes:
         draw_stage_strip(
-            connector.render_info,
+            style,
             head,
             head_visual_progress,
             tail_visual_progress,
@@ -225,7 +251,7 @@ def draw_visible_connector(
 
     draw_connector(
         kind=connector.kind,
-        render_info=connector.render_info,
+        render_info=style,
         visibility_checked=True,
         animation_start_time=connector.animation_start_time,
         visual_state=visual_state,

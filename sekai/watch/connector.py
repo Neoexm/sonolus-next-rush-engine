@@ -80,6 +80,7 @@ class WatchConnector(WatchArchetype):
     legacy_hidden_pop: bool = imported(name="legacyHiddenPop")
 
     kind: ConnectorKind = entity_data()
+    color: int = entity_data()
     ease_type: EaseType = entity_data()
     shared_stage_transform: bool = entity_data()
     stage_strip: bool = entity_data()

@@ -98,6 +98,7 @@ class Connector(PlayArchetype):
     legacy_hidden_pop: bool = imported(name="legacyHiddenPop")
 
     kind: ConnectorKind = entity_data()
+    color: int = entity_data()
     ease_type: EaseType = entity_data()
     shared_stage_transform: bool = entity_data()
     stage_strip: bool = entity_data()
@@ -181,6 +182,7 @@ class Connector(PlayArchetype):
             and not head.segment_through_judge_line
             and head.segment_presentation == SegmentPresentation.DEFAULT
             and is_guide_connector(self.render_info.base_kind)
+            and self.color < 0
             and 0 <= head.segment_alpha <= 1
             and 0 <= tail.segment_alpha <= 1
         )

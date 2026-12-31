@@ -102,6 +102,17 @@ _STYLE_SPRITE_NAMES = tuple(
 _STYLE_SPRITE_INDEX = {name: index for index, name in enumerate(_STYLE_SPRITE_NAMES)}
 
 
+class GuideMixSprite(IntEnum):
+    BLACK = 0
+    WHITE = 1
+    RED = 2
+    YELLOW = 3
+    GREEN = 4
+    CYAN = 5
+    BLUE = 6
+    MAGENTA = 7
+
+
 @skin
 class BaseSkin:
     if TYPE_CHECKING:
@@ -456,6 +467,7 @@ class BaseSkin:
     guide_black: Sprite = sprite("Sekai Guide Black")
     guide_black_active: Sprite = sprite("Sekai Guide Black Active")
     guide_black_fallback: StandardSprite.NOTE_CONNECTION_NEUTRAL_SEAMLESS
+    guide_mix: SpriteGroup = sprite_group(f"Sekai Guide Mix {color.name.title()}" for color in GuideMixSprite)
 
     damage_slide_connection: Sprite = sprite("Sekai Damage Slide Connection")
     damage_slide_connection_fallback: StandardSprite.NOTE_CONNECTION_PURPLE_SEAMLESS
@@ -1485,6 +1497,8 @@ class ActiveSkin:
     guide_neutral_active: Sprite
     guide_black: Sprite
     guide_black_active: Sprite
+    guide_mix: SpriteGroup
+    guide_mix_available: bool
 
     damage_slide_connector: Sprite
     damage_slide_connector_active: Sprite
@@ -2101,6 +2115,8 @@ def init_skin():
         BaseSkin.guide_black,
         BaseSkin.guide_black_fallback,
     )
+    ActiveSkin.guide_mix = BaseSkin.guide_mix
+    ActiveSkin.guide_mix_available = all(BaseSkin.guide_mix[color].is_available for color in range(len(GuideMixSprite)))
 
     ActiveSkin.damage_slide_connector = first_available_sprite(
         BaseSkin.damage_slide_connection,

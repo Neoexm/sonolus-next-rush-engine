@@ -26,6 +26,7 @@ from sonolus.script.timing import beat_to_time
 from sekai.debug import DISABLE_NOTES
 from sekai.lib import archetype_names
 from sekai.lib.buckets import JUST_PERFECT_HALF, WINDOW_SCALE, SekaiWindow, to_sonolus_judgment
+from sekai.lib.color_mix import NO_COLOR
 from sekai.lib.connector import (
     HOLD_RELEASE_GRACE_FRAMES,
     ActiveConnectorInfo,
@@ -161,6 +162,7 @@ class BaseNote(PlayArchetype):
     is_separator: bool = imported(name="isSeparator")
     segment_kind: ConnectorKind = imported(name="segmentKind")
     segment_alpha: float = imported(name="segmentAlpha")
+    segment_color: int = imported(name="segmentColor", default=NO_COLOR)
     segment_layer: ConnectorLayer = imported(name="segmentLayer")
     segment_through_judge_line: bool = imported(name="segmentThroughJudgeLine")
     segment_presentation: SegmentPresentation = imported(name="segmentPresentation")

@@ -7,6 +7,7 @@ from sonolus.script.interval import lerp
 from sonolus.script.sprite import Sprite
 from sonolus.script.timing import beat_to_time
 
+from sekai.lib.color_mix import NO_COLOR
 from sekai.lib.connector import ConnectorKind, ConnectorLayer, SegmentPresentation
 from sekai.lib.ease import EaseType, ease
 from sekai.lib.layer import get_z, layers
@@ -63,6 +64,7 @@ class PreviewBaseNote(PreviewArchetype):
     connector_ease: EaseType = imported(name="connectorEase")
     segment_kind: ConnectorKind = imported(name="segmentKind")
     segment_alpha: float = imported(name="segmentAlpha")
+    segment_color: int = imported(name="segmentColor", default=NO_COLOR)
     segment_layer: ConnectorLayer = imported(name="segmentLayer")
     segment_through_judge_line: bool = imported(name="segmentThroughJudgeLine")
     segment_presentation: SegmentPresentation = imported(name="segmentPresentation")

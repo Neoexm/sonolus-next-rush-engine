@@ -21,6 +21,7 @@ from sonolus.script.values import alloc
 from sonolus.script.vec import Vec2
 
 from sekai.lib.buckets import SLIDE_TICK_JUDGMENT_WINDOW
+from sekai.lib.color_mix import ColorMixSprite, NoSprite, mix_order
 from sekai.lib.ease import (
     EaseType,
     ease,
@@ -365,6 +366,10 @@ BaseActiveConnectorKind = Literal[
 ]
 BaseDamageConnectorKind = Literal[ConnectorKind.DAMAGE, ConnectorKind.FAKE_DAMAGE]
 BaseConnectorKind = BaseActiveConnectorKind | BaseDamageConnectorKind | GuideConnectorKind | Literal[ConnectorKind.NONE]
+
+
+type ConnectorSprite = Sprite | ColorMixSprite
+type ConnectorActiveSprite = Sprite | NoSprite
 
 
 class ConnectorVisualState(IntEnum):
@@ -736,6 +741,35 @@ class ConnectorRenderInfo(Record):
     quality: float
 
 
+class MixedConnectorRenderInfo(Record):
+    base_kind: BaseConnectorKind
+    normal_sprite: ColorMixSprite
+    active_sprite: NoSprite
+    z_normal: ZIndexes
+    active_z4: float
+    alpha: float
+    quality: float
+
+
+type ConnectorStyle = ConnectorRenderInfo | MixedConnectorRenderInfo
+
+
+def get_mixed_connector_render_info(
+    info: ConnectorRenderInfo, color: int, segment_head_lane: float
+) -> MixedConnectorRenderInfo:
+    result = MixedConnectorRenderInfo(
+        base_kind=info.base_kind,
+        normal_sprite=ColorMixSprite.of(color),
+        active_sprite=NoSprite(0),
+        z_normal=+info.z_normal,
+        active_z4=0,
+        alpha=info.alpha,
+        quality=info.quality,
+    )
+    result.z_normal.z4 = mix_order(segment_head_lane, get_connector_depth_order(info.base_kind))
+    return result
+
+
 def get_connector_render_info(
     kind: ConnectorKind, layer: ConnectorLayer, target_time: float = 0.0, lane: float = 0.0
 ) -> ConnectorRenderInfo:
@@ -850,7 +884,7 @@ class StaticSlideCurve(Record):
 def draw_static_slide_span(
     curve: StaticSlideCurve,
     ease_type: EaseType,
-    style: ConnectorRenderInfo,
+    style: ConnectorStyle,
     state: ConnectorVisualState,
     head: Any,
     tail: Any,
@@ -1018,8 +1052,8 @@ def draw_projected_slide(
     ratio: float,
     bow: float,
     quality: float,
-    normal_sprite: Sprite,
-    active_sprite: Sprite,
+    normal_sprite: ConnectorSprite,
+    active_sprite: ConnectorActiveSprite,
     z: ZIndexes,
     za: ZIndexes,
     normal: float,
@@ -1170,7 +1204,7 @@ def elevated_guide_count(kind: EaseType, dx: float, dy: float, quality: float) -
 
 
 def draw_elevated_connector(
-    style: ConnectorRenderInfo,
+    style: ConnectorStyle,
     state: ConnectorVisualState,
     kind: EaseType,
     lane0: float,
@@ -1287,7 +1321,7 @@ def draw_connector(
     elevation_transform: ElevationTransform | None = None,
     head_alpha_frac: float = -1.0,
     tail_alpha_frac: float = -1.0,
-    render_info: ConnectorRenderInfo | None = None,
+    render_info: ConnectorStyle | None = None,
     animation_start_time: float | None = None,
     screen_transform: ConnectorScreenTransform | None = None,
     unattached_endpoints: bool = False,
@@ -1801,8 +1835,8 @@ def connector_segment_count(geometry_detail: float, alpha_range: float, quality:
 
 def draw_connector_default_segment(
     visual_state: ConnectorVisualState,
-    normal_sprite: Sprite,
-    active_sprite: Sprite,
+    normal_sprite: ConnectorSprite,
+    active_sprite: ConnectorActiveSprite,
     z_normal: ZIndexes,
     z_active: ZIndexes,
     base_a: float,
@@ -1892,8 +1926,8 @@ def draw_connector_default_segment(
 
 def draw_connector_masked_segment(
     visual_state: ConnectorVisualState,
-    normal_sprite: Sprite,
-    active_sprite: Sprite,
+    normal_sprite: ConnectorSprite,
+    active_sprite: ConnectorActiveSprite,
     z_normal: ZIndexes,
     z_active: ZIndexes,
     base_a: float,
@@ -2673,8 +2707,8 @@ def draw_connector_default(
     visual_state: ConnectorVisualState,
     segment_head_target_time: float,
     ease_type: EaseType,
-    normal_sprite: Sprite,
-    active_sprite: Sprite,
+    normal_sprite: ConnectorSprite,
+    active_sprite: ConnectorActiveSprite,
     z_normal: ZIndexes,
     z_active: ZIndexes,
     head_lane: float,
@@ -3333,8 +3367,8 @@ def draw_connector_pair(
     alpha: float,
     animation_start: float,
     state: ConnectorVisualState,
-    normal_sprite: Sprite,
-    active_sprite: Sprite,
+    normal_sprite: ConnectorSprite,
+    active_sprite: ConnectorActiveSprite,
     z_normal: ZIndexes,
     z_active: ZIndexes,
     cache: ConnectorRenderCache,
@@ -3412,8 +3446,8 @@ def draw_lane_fade(
     tail_time: float,
     animation_start_time: float,
     visual_state: ConnectorVisualState,
-    normal_sprite: Sprite,
-    active_sprite: Sprite,
+    normal_sprite: ConnectorSprite,
+    active_sprite: ConnectorActiveSprite,
     z_normal: ZIndexes,
     z_active: ZIndexes,
     target_lane: float | None = None,
@@ -3517,7 +3551,7 @@ class StageStripCache(Record):
 
 
 def draw_stage_strip(
-    style: ConnectorRenderInfo,
+    style: ConnectorStyle,
     head: Any,
     start: float,
     end: float,
@@ -3601,7 +3635,7 @@ def can_pair_guide_slices(count: int, detail: float, alpha_range: float, quality
 
 
 def draw_static_guide(
-    curve: StaticSlideCurve, style: ConnectorRenderInfo, head: Any, tail: Any, start: float, end: float
+    curve: StaticSlideCurve, style: ConnectorStyle, head: Any, tail: Any, start: float, end: float
 ) -> bool:
     if (
         start == end
@@ -3710,8 +3744,8 @@ def guide_opacities(alpha: float, mix: float) -> tuple[float, float]:
 
 def draw_animated_guide(
     layout: QuadLike,
-    normal_sprite: Sprite,
-    active_sprite: Sprite,
+    normal_sprite: ConnectorSprite,
+    active_sprite: ConnectorActiveSprite,
     z_normal: ZIndexes,
     z_active: ZIndexes,
     alpha: float,
@@ -3727,8 +3761,8 @@ def draw_animated_guide(
 def draw_connector_full_screen(
     kind: ConnectorKind,
     visual_state: ConnectorVisualState,
-    normal_sprite: Sprite,
-    active_sprite: Sprite,
+    normal_sprite: ConnectorSprite,
+    active_sprite: ConnectorActiveSprite,
     z_normal: ZIndexes,
     z_active: ZIndexes,
     head_target_time: float,
@@ -3763,7 +3797,7 @@ def draw_connector_full_screen(
 
 def draw_straight_connector(
     bar: Quad,
-    style: ConnectorRenderInfo,
+    style: ConnectorStyle,
     visual_state: ConnectorVisualState,
     z_normal: ZIndexes,
     z_active: ZIndexes,
@@ -3863,8 +3897,8 @@ def draw_straight_connector(
 def draw_connector_quad(
     layout: QuadLike,
     visual_state: ConnectorVisualState,
-    normal_sprite: Sprite,
-    active_sprite: Sprite,
+    normal_sprite: ConnectorSprite,
+    active_sprite: ConnectorActiveSprite,
     z_normal: ZIndexes,
     z_active: ZIndexes,
     base_a: float,
