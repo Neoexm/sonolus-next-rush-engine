@@ -52,6 +52,7 @@ from sekai.lib.layout import (
     current_layout_transform,
     identity_stage_transform,
 )
+from sekai.lib.level_config import LevelConfig
 from sekai.lib.note import (
     NoteEffectKind,
     NoteKind,
@@ -224,6 +225,8 @@ class WatchBaseNote(WatchArchetype):
         self.data_init_done = 2
 
     def preprocess(self):
+        if self.segment_color >= 0:
+            LevelConfig.has_guide_colors = True
         self.frame_progress.time = inf
         self.spawn_eligibility_time = inf
         self.scheduled_spawn_time = inf

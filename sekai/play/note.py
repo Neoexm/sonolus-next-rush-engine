@@ -296,6 +296,8 @@ class BaseNote(PlayArchetype):
         self.data_init_done = 2
 
     def preprocess(self):
+        if self.segment_color >= 0:
+            LevelConfig.has_guide_colors = True
         self.frame_progress.time = inf
         self.spawn_eligibility_time = inf
         self.scheduled_spawn_time = inf

@@ -37,7 +37,6 @@ from sekai.lib.connector import (
     destroy_looped_particle,
     destroy_looped_sfx,
     draw_connector_slot_glow_effect,
-    draw_static_guide,
     draw_static_slide_span,
     get_connector_base_kind,
     get_connector_fractions,
@@ -54,7 +53,11 @@ from sekai.lib.connector import (
     update_connector_sfx,
     update_linear_connector_particle,
 )
-from sekai.lib.connector_render import draw_visible_connector, prepare_connector_render
+from sekai.lib.connector_render import (
+    draw_prepared_static_guide,
+    draw_visible_connector,
+    prepare_connector_render,
+)
 from sekai.lib.ease import EaseType, is_in_step_ease, safe_unlerp_clamped
 from sekai.lib.initialization import schedule_connector_sfx_after_notes
 from sekai.lib.layout import (
@@ -182,7 +185,6 @@ class Connector(PlayArchetype):
             and not head.segment_through_judge_line
             and head.segment_presentation == SegmentPresentation.DEFAULT
             and is_guide_connector(self.render_info.base_kind)
-            and self.color < 0
             and 0 <= head.segment_alpha <= 1
             and 0 <= tail.segment_alpha <= 1
         )
@@ -417,7 +419,7 @@ class Connector(PlayArchetype):
             if self.simple_guide and current_time < head.target_time:
                 g0 = static_note_progress(head, self.head_trajectory_first, current_time)
                 g1 = static_note_progress(tail, self.tail_trajectory_first, current_time)
-                if draw_static_guide(self.curve, self.render_info, head, tail, g0, g1):
+                if draw_prepared_static_guide(self, head, tail, g0, g1):
                     return
             draw_visible_connector(self, head, tail, segment_head, segment_tail, visual_state, current_time)
 

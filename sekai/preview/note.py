@@ -12,6 +12,7 @@ from sekai.lib.connector import ConnectorKind, ConnectorLayer, SegmentPresentati
 from sekai.lib.ease import EaseType, ease
 from sekai.lib.layer import get_z, layers
 from sekai.lib.layout import FlickDirection
+from sekai.lib.level_config import LevelConfig
 from sekai.lib.note import (
     NoteKind,
     get_attach_frac_for_note,
@@ -105,6 +106,8 @@ class PreviewBaseNote(PreviewArchetype):
             self.next_ref.get().prev_ref = self.ref()
 
     def preprocess(self):
+        if self.segment_color >= 0:
+            LevelConfig.has_guide_colors = True
         # self.init_data()
 
         if self.is_attached:

@@ -11,12 +11,24 @@ from sekai.lib.skin import ActiveSkin, GuideMixSprite
 
 NO_COLOR = -1
 MIX_LAYERS = 4
-MIX_ORDER_BASE = 1024  # Above the lane order of other guides.
 MIN_LAYER_WEIGHT = 1 / 512
+
+# Guide depths stay below 2**24, where 32-bit floats still hold every integer.
+GUIDE_LANE_STEPS = 50
+GUIDE_MAX_LANE_STEP = 4000
+GUIDE_KINDS = 8
+GUIDE_BLOCKS = 127
+GUIDE_SLOTS = 2 + GUIDE_BLOCKS * MIX_LAYERS  # Active, normal, then the mixed colors.
 
 
 def has_guide_color(color: int) -> bool:
     return color >= 0 and ActiveSkin.guide_mix_available
+
+
+def guide_order(lane: float, kind_order: int, active: bool = False) -> float:
+    """Order guides by lane, then kind, and leave room above each for the layers of mixed colors."""
+    step = min(round((abs(lane) + (1 / 20) * (lane > 0)) * GUIDE_LANE_STEPS), GUIDE_MAX_LANE_STEP)
+    return (step * GUIDE_KINDS + kind_order) * GUIDE_SLOTS + (not active)
 
 
 class NoSprite(Record):
@@ -37,7 +49,7 @@ class ColorMixSprite(Record):
     # Top to bottom.
     sprites: Array[int, Dim[4]]
     weights: Array[float, Dim[4]]
-    order: float
+    block: int
 
     @classmethod
     def of(cls, color: int, index: int) -> ColorMixSprite:
@@ -58,7 +70,7 @@ class ColorMixSprite(Record):
         return cls(
             sprites=Array(secondary, primary, GuideMixSprite.WHITE, GuideMixSprite.BLACK),
             weights=Array(middle - low, high - middle, low, 1 - high),
-            order=MIX_ORDER_BASE + index * MIX_LAYERS,
+            block=index % GUIDE_BLOCKS,
         )
 
     @property
@@ -69,8 +81,8 @@ class ColorMixSprite(Record):
         return ActiveSkin.guide_mix[self.sprites[layer]]
 
     def layer_z(self, z: tuple[float, float, float, float], layer: int) -> tuple[float, float, float, float]:
-        # Each connector has its own block of layers, so overlapping guides never interleave.
-        return z[0], z[1], z[2], self.order + MIX_LAYERS - 1 - layer
+        # Each connector has its own block of layers, so overlapping guides do not interleave.
+        return z[0], z[1], z[2], z[3] + self.block * MIX_LAYERS + MIX_LAYERS - layer
 
     def draw(self, quad: QuadLike, z: tuple[float, float, float, float], a: float = 1.0):
         covered = 0.0

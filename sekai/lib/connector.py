@@ -21,7 +21,7 @@ from sonolus.script.values import alloc
 from sonolus.script.vec import Vec2
 
 from sekai.lib.buckets import SLIDE_TICK_JUDGMENT_WINDOW
-from sekai.lib.color_mix import ColorMixSprite, NoSprite
+from sekai.lib.color_mix import ColorMixSprite, NoSprite, guide_order
 from sekai.lib.ease import (
     EaseType,
     ease,
@@ -623,6 +623,10 @@ def get_connector_depth_order(base_kind: BaseConnectorKind, active: bool = False
             assert_never(base_kind)
 
 
+def uses_guide_order(base_kind: BaseConnectorKind) -> bool:
+    return is_guide_connector(base_kind) and LevelConfig.has_guide_colors
+
+
 def get_connector_z(
     kind: ConnectorKind, target_time: float, lane: float, active: bool, layer: ConnectorLayer, *, elevation: float = 0.0
 ) -> ZIndexes:
@@ -637,6 +641,8 @@ def get_connector_z(
             elevation=elevation,
             invert_time=True,
         )
+        if uses_guide_order(base_kind):
+            result.z4 = guide_order(lane, get_connector_depth_order(base_kind, active))
     return result
 
 
@@ -821,6 +827,9 @@ def get_connector_render_info(
         result.z_normal.z3 = target_time
         # Active depth differs only in z4; do not store a second full ZIndexes.
         result.active_z4 = get_z(depth_layer, lane=lane, etc=normal_depth_order - 1).z4
+        if uses_guide_order(base_kind):
+            result.z_normal.z4 = guide_order(lane, normal_depth_order)
+            result.active_z4 = guide_order(lane, normal_depth_order, active=True)
     return result
 
 

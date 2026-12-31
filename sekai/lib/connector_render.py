@@ -12,6 +12,7 @@ from sekai.lib.connector import (
     connector_outside_view,
     draw_connector,
     draw_stage_strip,
+    draw_static_guide,
     get_connector_alpha_frac,
     get_connector_interp_frac,
     get_connector_render_info,
@@ -92,6 +93,13 @@ def draw_visible_connector(
         draw_styled_connector(
             connector, connector.render_info, head, tail, segment_head, segment_tail, visual_state, current_time
         )
+
+
+def draw_prepared_static_guide(connector: Any, head: Any, tail: Any, start: float, end: float) -> bool:
+    if connector.color >= 0:
+        style = get_mixed_connector_render_info(connector.render_info, connector.color, connector.index)
+        return draw_static_guide(connector.curve, style, head, tail, start, end)
+    return draw_static_guide(connector.curve, connector.render_info, head, tail, start, end)
 
 
 def draw_styled_connector(
