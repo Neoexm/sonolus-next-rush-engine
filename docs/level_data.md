@@ -269,6 +269,7 @@ Comprised of many archetypes according to the following naming scheme:
   * DOWN_OMNI = 3
   * DOWN_LEFT = 4
   * DOWN_RIGHT = 5
+* **strictDirection (bool)**: If true, only a flick within 60 degrees of **direction** hits the note. UP_OMNI and DOWN_OMNI then mean straight up and down. Flicks in other directions are ignored. The note shows a second arrow. Defaults to false.
 * **next (ref[Note])**: [Editor] A reference to the next note in the slide, if any.
 * **activeHead (ref?[Note])**: An optional reference to the starting note of the note's slide section.
 * **isAttached (bool)**: Whether this note's **lane, size**, and effective **timescale** should be calculated from **attachHead** and **attachTail**.

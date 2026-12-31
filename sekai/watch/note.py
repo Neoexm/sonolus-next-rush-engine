@@ -129,6 +129,7 @@ class WatchBaseNote(WatchArchetype):
     size: float = imported()
     elevation: float = imported(default=0.0)
     direction: FlickDirection = imported()
+    strict_direction: bool = imported(name="strictDirection")
     style: NoteStyle = imported()
     active_head_ref: EntityRef[WatchBaseNote] = imported(name="activeHead")
     is_attached: bool = imported(name="isAttached")
@@ -449,6 +450,7 @@ class WatchBaseNote(WatchArchetype):
                 note_alpha=note_alpha,
                 sprite_set=self.sprite_set,
                 order_lane=self.lane - self.size,
+                strict_direction=self.strict_direction,
             )
         else:
             draw_note(
@@ -462,6 +464,7 @@ class WatchBaseNote(WatchArchetype):
                 note_alpha=note_alpha,
                 sprite_set=self.sprite_set,
                 order_lane=self.lane - self.size,
+                strict_direction=self.strict_direction,
             )
 
     def draw_hitbox(self):

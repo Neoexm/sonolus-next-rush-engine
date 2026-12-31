@@ -1,3 +1,5 @@
+import math
+
 """Contact lifetime, empty-lane effects and slide point judgment."""
 
 import unittest
@@ -74,6 +76,7 @@ class PlayJudgmentTests(unittest.TestCase):
             best_touch_time=note.DEFAULT_BEST_TOUCH_TIME,
             late_miss_pending=False,
             direction=note.FlickDirection.UP_OMNI,
+            strict_direction=False,
             visual_stage_rotate=0,
             target_time=1,
             unadjusted_input_interval=Interval(0.90, 1.125),
@@ -238,6 +241,50 @@ class PlayJudgmentTests(unittest.TestCase):
         self.touches.return_value = [contact(x=2, dy=-0.1)]
         n.handle_flick_input()
         n.judge.assert_called_once_with(1.02, wrong_way=True)
+
+    def test_strict_direction_accepts_only_the_arrow(self):
+        n = self.n
+        n.strict_direction = True
+        for direction, angle in (
+            (note.FlickDirection.UP_OMNI, 90),
+            (note.FlickDirection.UP_LEFT, 135),
+            (note.FlickDirection.UP_RIGHT, 45),
+            (note.FlickDirection.DOWN_OMNI, -90),
+            (note.FlickDirection.DOWN_LEFT, -135),
+            (note.FlickDirection.DOWN_RIGHT, -45),
+        ):
+            n.direction = direction
+            for offset, expected in ((0, True), (59, True), (-59, True), (61, False), (-61, False), (180, False)):
+                with self.subTest(direction=direction, offset=offset):
+                    assert n.check_direction_matches(math.radians(angle + offset)) == expected
+
+    def test_strict_flick_ignores_wrong_way_then_accepts_right_way(self):
+        n = self.n
+        n.kind = NoteKind.NORM_FLICK
+        n.strict_direction = True
+        n.captured_touch_id = 1
+        with patch.object(note, "NoteMemory", SimpleNamespace(active_tap_input_notes=[])):
+            self.touches.return_value = [contact(started=True)]
+            n.handle_flick_input()
+            self.touches.return_value = [contact(dy=-0.1)]
+            n.handle_flick_input()
+            n.judge.assert_not_called()
+            self.now = 1.05
+            self.touches.return_value = [contact(dy=0.1, t=1.05)]
+            n.handle_flick_input()
+        n.judge.assert_called_once_with(1.05)
+
+    def test_strict_trace_flick_ignores_wrong_way(self):
+        n = self.n
+        n.strict_direction = True
+        self.touches.return_value = [contact(dy=-0.1)]
+        n.handle_trace_flick_input()
+        n.judge.assert_not_called()
+        assert not n.best_touch_matches_direction
+        self.now = 1.05
+        self.touches.return_value = [contact(dy=0.1, t=1.05)]
+        n.handle_trace_flick_input()
+        n.judge.assert_called_once_with(1.05)
 
     def test_tail_flick_weak_contact_then_valid_held_swipe(self):
         n = self.n

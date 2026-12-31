@@ -8,7 +8,7 @@ from sonolus.script.bucket import Bucket, Judgment
 from sonolus.script.easing import ease_in_cubic
 from sonolus.script.effect import Effect
 from sonolus.script.interval import Interval, lerp, unlerp_clamped
-from sonolus.script.quad import Quad
+from sonolus.script.quad import Quad, QuadLike
 from sonolus.script.runtime import is_preview, is_tutorial, is_watch, level_life, level_score, time
 from sonolus.script.sprite import Sprite
 from sonolus.script.vec import Vec2
@@ -401,6 +401,7 @@ def draw_note(
     *,
     sprite_set: NoteSpriteSet | None = None,
     order_lane: float | None = None,
+    strict_direction: bool = False,
 ):
     travel = approach(visual_progress)
     if sprite_set is None:
@@ -432,6 +433,7 @@ def draw_note(
         note_alpha,
         family_order=body_order,
         order_lane=order_lane,
+        strict_direction=strict_direction,
     )
     draw_note_tick(
         sprite_set.tick, lane, travel, target_time, transform, note_alpha, etc=body_order, order_lane=order_lane
@@ -764,6 +766,7 @@ def draw_note_arrow(
     *,
     family_order: int = 0,
     order_lane: float | None = None,
+    strict_direction: bool = False,
 ):
     arrow_sprite = sprites.get_sprite(size, direction)
     if not arrow_sprite.is_available:
@@ -794,12 +797,19 @@ def draw_note_arrow(
             layout = transform.transform_billboard(
                 layout_flick_arrow(lane, size, direction, travel, animation_progress), anchor
             )
-            arrow_sprite.draw(layout, z=z.tuple, a=a)
+            draw_flick_arrow(arrow_sprite, layout, z.tuple, a, strict_direction)
         case ArrowRenderType.FALLBACK:
             layout = transform.transform_billboard(
                 layout_flick_arrow_fallback(lane, size, direction, travel, animation_progress), anchor
             )
-            arrow_sprite.draw(layout, z=z.tuple, a=a)
+            draw_flick_arrow(arrow_sprite, layout, z.tuple, a, strict_direction)
+
+
+def draw_flick_arrow(sprite: Sprite, layout: QuadLike, z: tuple, a: float, strict_direction: bool):
+    sprite.draw(layout, z=z, a=a)
+    if strict_direction:
+        arrow = Quad(bl=layout.bl, br=layout.br, tl=layout.tl, tr=layout.tr)
+        sprite.draw(arrow.translate((layout.tl - layout.bl) * 0.4), z=z, a=a)
 
 
 def get_flick_layer(kind: NoteKind) -> float:

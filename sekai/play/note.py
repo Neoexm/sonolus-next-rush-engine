@@ -123,6 +123,7 @@ from sekai.play.custom_elements import spawn_custom
 from sekai.play.dynamic_stage import DynamicStage
 from sekai.play.events import SkillActive
 
+STRICT_FLICK_LENIENCY = pi / 3
 DEFAULT_BEST_TOUCH_TIME = -1e8
 JUDGMENT_LAST_TIME = 8.5 / 60
 
@@ -154,6 +155,7 @@ class BaseNote(PlayArchetype):
     size: float = imported()
     elevation: float = imported(default=0.0)
     direction: FlickDirection = imported()
+    strict_direction: bool = imported(name="strictDirection")
     style: NoteStyle = imported()
     active_head_ref: EntityRef[BaseNote] = imported(name="activeHead")
     is_attached: bool = imported(name="isAttached")
@@ -598,6 +600,7 @@ class BaseNote(PlayArchetype):
                 note_alpha=note_alpha,
                 sprite_set=self.sprite_set,
                 order_lane=self.lane - self.size,
+                strict_direction=self.strict_direction,
             )
         else:
             draw_note(
@@ -611,6 +614,7 @@ class BaseNote(PlayArchetype):
                 note_alpha=note_alpha,
                 sprite_set=self.sprite_set,
                 order_lane=self.lane - self.size,
+                strict_direction=self.strict_direction,
             )
 
     def draw_hitbox(self):
@@ -887,6 +891,8 @@ class BaseNote(PlayArchetype):
 
     def store_flick_motion(self, touch: Touch, index: int) -> bool:
         correct = self.check_direction_matches(touch.delta.angle)
+        if self.strict_direction and not correct:
+            return False
         shift = 4**index
         previous = self.flick_touch_states // shift % 4
         self.flick_touch_states += ((2 if correct else 1) - previous) * shift
@@ -934,7 +940,8 @@ class BaseNote(PlayArchetype):
             if not is_head(self.kind):
                 input_manager.record_note_input(touch)
             if has_flick_motion(touch, delta_time()):
-                self.store_flick_motion(touch, index)
+                if not self.store_flick_motion(touch, index) and self.strict_direction:
+                    continue
                 self.finish_flick(touch.time)
                 return
 
@@ -1130,10 +1137,14 @@ class BaseNote(PlayArchetype):
                 assert_never(kind)
 
     def check_direction_matches(self, angle: float) -> bool:
-        leniency = pi / 2
+        leniency = STRICT_FLICK_LENIENCY if self.strict_direction else pi / 2
         match self.direction:
-            case FlickDirection.UP_OMNI | FlickDirection.DOWN_OMNI:
+            case FlickDirection.UP_OMNI | FlickDirection.DOWN_OMNI if not self.strict_direction:
                 return True
+            case FlickDirection.UP_OMNI:
+                target_angle = pi / 2
+            case FlickDirection.DOWN_OMNI:
+                target_angle = -pi / 2
             case FlickDirection.UP_LEFT:
                 target_angle = 3 * pi / 4
             case FlickDirection.UP_RIGHT:

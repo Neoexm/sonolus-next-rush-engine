@@ -13,6 +13,7 @@ from sekai.lib.layer import get_z, layers
 from sekai.lib.layout import FlickDirection
 from sekai.lib.note import (
     NoteKind,
+    draw_flick_arrow,
     get_attach_frac_for_note,
     get_attach_params,
     get_flick_layer,
@@ -57,6 +58,7 @@ class PreviewBaseNote(PreviewArchetype):
     size: float = imported()
     elevation: float = imported(default=0.0)
     direction: FlickDirection = imported()
+    strict_direction: bool = imported(name="strictDirection")
     style: NoteStyle = imported()
     active_head_ref: EntityRef[PreviewBaseNote] = imported(name="activeHead")
     is_attached: bool = imported(name="isAttached")
@@ -143,6 +145,7 @@ class PreviewBaseNote(PreviewArchetype):
             self.preview_y,
             self.preview_adjusted_time,
             self.style,
+            self.strict_direction,
         )
 
     @property
@@ -254,10 +257,11 @@ def draw_note(
     y: float,
     adjusted_time: float,
     style: NoteStyle = NoteStyle.DEFAULT,
+    strict_direction: bool = False,
 ):
     sprite_set = get_note_sprite_set(kind, direction, style)
     draw_note_body(sprite_set.body, kind, lane, size, col, y, adjusted_time)
-    draw_note_arrow(sprite_set.arrow, kind, lane, size, direction, col, y, adjusted_time)
+    draw_note_arrow(sprite_set.arrow, kind, lane, size, direction, col, y, adjusted_time, strict_direction)
     draw_note_tick(sprite_set.tick, lane, col, y, adjusted_time)
 
 
@@ -293,6 +297,7 @@ def draw_note_arrow(
     col: int,
     y: float,
     adjusted_time: float,
+    strict_direction: bool,
 ):
     z = get_z(
         get_flick_layer(kind),
@@ -303,10 +308,10 @@ def draw_note_arrow(
     match sprites.render_type:
         case ArrowRenderType.NORMAL:
             layout = layout_preview_flick_arrow(lane, size, direction, col, y)
-            sprites.get_sprite(size, direction).draw(layout, z=z.tuple)
+            draw_flick_arrow(sprites.get_sprite(size, direction), layout, z.tuple, 1.0, strict_direction)
         case ArrowRenderType.FALLBACK:
             layout = layout_preview_flick_arrow_fallback(lane, size, direction, col, y)
-            sprites.get_sprite(size, direction).draw(layout, z=z.tuple)
+            draw_flick_arrow(sprites.get_sprite(size, direction), layout, z.tuple, 1.0, strict_direction)
 
 
 def draw_note_tick(sprite: Sprite, lane: float, col: int, y: float, adjusted_time: float):
