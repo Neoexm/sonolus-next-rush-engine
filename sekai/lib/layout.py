@@ -278,6 +278,11 @@ class StageScreenTransform(Record):
 
         return Quad(bl=place(q.bl), br=place(q.br), tl=place(q.tl), tr=place(q.tr))
 
+    def thickness_scale(self) -> float:
+        """Scale of a line's thickness. Elevation flattens it and the stage scale applies once."""
+        det = self.a00 * self.a11 - self.a01 * self.a10
+        return max(0.0, det / max(self.scale, 1e-6))
+
     def scaled(self, scale: float, center: Vec2) -> StageScreenTransform:
         return StageScreenTransform(
             a00=scale * self.a00,
@@ -332,9 +337,7 @@ def identity_stage_transform() -> StageTransform:
 
 
 def stage_transform_is_identity(st: StageTransform) -> bool:
-    return (
-        st.sr == 0.0 and st.tx == 0.0 and st.ty == 0.0 and st.projection.elevation == 0.0 and st.projection.scale == 1.0
-    )
+    return st.sr == 0.0 and st.tx == 0.0 and st.ty == 0.0 and st.projection == IDENTITY_STAGE_SCREEN_TRANSFORM
 
 
 def elevation_projection(camera: LayoutTransform, elevation: float) -> StageScreenTransform:
@@ -2501,8 +2504,8 @@ def layout_sim_line(
 ) -> Quad:
     ml = +Vec2
     mr = +Vec2
-    left_scale = max(0.0, left_transform.a00 * left_transform.a11 - left_transform.a01 * left_transform.a10)
-    right_scale = max(0.0, right_transform.a00 * right_transform.a11 - right_transform.a01 * right_transform.a10)
+    left_scale = left_transform.thickness_scale()
+    right_scale = right_transform.thickness_scale()
     if left_lane <= right_lane:
         ml @= left_transform.apply(perspective_vec(left_lane, 1, left_travel))
         mr @= right_transform.apply(perspective_vec(right_lane, 1, right_travel))
@@ -2803,11 +2806,16 @@ def compute_hitbox(
         last_point = stage_transform.apply(
             Vec2(last * width_factor * lane_w + transform.x_translate, note_y).rotate(rot)
         )
-        outer_left = first_point - horizontal * (JUDGMENT_SIDE_MARGIN * lane_w)
-        outer_right = last_point + horizontal * (JUDGMENT_SIDE_MARGIN * lane_w)
-        if lane - size - leniency <= first <= lane + size + leniency or (bound_l - outer_left).dot(horizontal) < 0:
+        # The margin is measured from a lane center. Move it by the growth of the half lane outside,
+        # so the area past the stage edge keeps its size.
+        scale = stage_transform.scale
+        margin_growth = (scale - 1) * (first - stage_bounds.start) * width_factor
+        outer_left = first_point - horizontal * ((JUDGMENT_SIDE_MARGIN + margin_growth) * lane_w)
+        outer_right = last_point + horizontal * ((JUDGMENT_SIDE_MARGIN + margin_growth) * lane_w)
+        reach = leniency / max(scale, 1e-6)
+        if lane - size - reach <= first <= lane + size + reach or (bound_l - outer_left).dot(horizontal) < 0:
             bound_l @= outer_left
-        if lane - size - leniency <= last <= lane + size + leniency or (bound_r - outer_right).dot(horizontal) > 0:
+        if lane - size - reach <= last <= lane + size + reach or (bound_r - outer_right).dot(horizontal) > 0:
             bound_r @= outer_right
     if height_limit == inf:
         upper_extent = 0

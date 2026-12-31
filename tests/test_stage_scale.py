@@ -4,6 +4,7 @@ import random
 import unittest
 
 from sonolus.script.debug import simulation_context
+from sonolus.script.interval import Interval
 from sonolus.script.quad import Quad
 from sonolus.script.vec import Vec2
 
@@ -12,6 +13,7 @@ from sekai.lib.layout import (
     ElevationProjectionPreparation,
     Layout,
     StageRotationCenter,
+    StageScreenTransform,
     StageTransformParams,
     StageTransformPreparation,
     approach_at_tilt,
@@ -19,6 +21,8 @@ from sekai.lib.layout import (
     compute_hitbox,
     compute_stage_transform_at_elevation,
     current_layout_transform,
+    layout_sim_line,
+    stage_transform_is_identity,
     width_factor_at_tilt,
 )
 from sekai.lib.stage import MIN_STAGE_SCALE, scale_growth
@@ -43,6 +47,7 @@ class StageScaleTests(unittest.TestCase):
         DynamicLayout.h_scale = -1.4
         DynamicLayout.stage_tilt = 1
         DynamicLayout.size_zoom = 1
+        DynamicLayout.rotate_cos = 1
 
     def random_params(self) -> StageTransformParams:
         params = +StageTransformParams
@@ -116,15 +121,58 @@ class StageScaleTests(unittest.TestCase):
         assert abs((placed.br - placed.bl).magnitude - 0.5) < 1e-6
         assert abs((placed.tl - placed.bl).magnitude - 0.25) < 1e-6
 
-    def test_touch_area_covers_the_scaled_note(self):
-        camera = current_layout_transform()
+    def scaled_transform(self, scale: float, elevation: float = 0):
         params = +StageTransformParams
-        for scale in (0.25, 1, 3):
-            params.growth = scale_growth(scale)
-            transform = compute_stage_transform_at_elevation(camera, params, 0).to_screen_transform()
-            hitbox = compute_hitbox(camera, 1, 1.5, 0, stage_transform=transform)
-            assert abs((hitbox.target.r - hitbox.target.l).magnitude - scale * 3 * camera.w_scale) < 1e-6
-            assert (hitbox.bounds.br - hitbox.bounds.bl).magnitude >= scale * 3 * camera.w_scale - 1e-6
+        params.growth = scale_growth(scale)
+        return compute_stage_transform_at_elevation(current_layout_transform(), params, elevation)
+
+    def test_touch_area_covers_the_note_and_keeps_its_margins(self):
+        camera = current_layout_transform()
+        bounds = Interval(-3, 3)
+        edge_margin = None
+        for scale in (0.25, 1, 3, 4, 10):
+            transform = self.scaled_transform(scale).to_screen_transform()
+            edge = transform.apply(Vec2(bounds.end * camera.w_scale, camera.h_scale + camera.t)).x
+            for lane, size in ((-2.5, 0.5), (0, 0.5), (1, 1), (0, 3)):
+                for leniency in (0, 0.75):
+                    hitbox = compute_hitbox(
+                        camera, lane, size, leniency, stage_transform=transform, stage_bounds=bounds
+                    )
+                    assert abs(hitbox.target.r.x - hitbox.target.l.x - scale * 2 * size * camera.w_scale) < 1e-6
+                    assert hitbox.bounds.bl.x <= hitbox.target.l.x + 1e-9
+                    assert hitbox.bounds.br.x >= hitbox.target.r.x - 1e-9
+            # A note at the edge reaches the same distance past the stage at every scale.
+            hitbox = compute_hitbox(camera, 2.5, 0.5, 0.75, stage_transform=transform, stage_bounds=bounds)
+            edge_margin = edge_margin or hitbox.bounds.br.x - edge
+            assert abs(hitbox.bounds.br.x - edge - edge_margin) < 1e-6
+
+    def test_large_stage_does_not_extend_notes_over_the_next_lane(self):
+        camera = current_layout_transform()
+        transform = self.scaled_transform(4).to_screen_transform()
+        hitbox = compute_hitbox(camera, 0, 0.5, 0.75, stage_transform=transform, stage_bounds=Interval(-1.5, 1.5))
+        assert abs(hitbox.target.l.x - hitbox.bounds.bl.x - 0.75 * camera.w_scale) < 1e-6
+
+    def test_sim_line_thickness_scales_once(self):
+        def thickness(transform: StageScreenTransform) -> float:
+            line = layout_sim_line(-1, 1, 1, 1, transform, transform)
+            return (line.tl - line.bl).magnitude
+
+        DynamicLayout.scaled_note_h = 0.05
+        for elevation in (0, 1.5):
+            normal = thickness(self.scaled_transform(1, elevation).to_screen_transform())
+            assert normal > 0.01
+            for scale in (0.25, 2):
+                scaled = thickness(self.scaled_transform(scale, elevation).to_screen_transform())
+                assert abs(scaled - scale * normal) < 1e-6
+
+    def test_canceled_blend_is_not_the_identity(self):
+        blended = blend_stage_transform(self.scaled_transform(1.5, 1), self.scaled_transform(0.5, -1), 0.5)
+        assert blended.projection.scale == 1
+        assert blended.projection.elevation == 0
+        blended.tx = 0
+        blended.ty = 0
+        assert not stage_transform_is_identity(blended)
+        assert stage_transform_is_identity(self.scaled_transform(1))
 
     def test_scale_stays_above_zero(self):
         assert scale_growth(1) == 0
