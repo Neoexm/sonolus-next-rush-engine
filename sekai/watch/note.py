@@ -954,7 +954,10 @@ class WatchBaseNote(WatchArchetype):
 
     @property
     def hides_hit_effects(self) -> bool:
-        return self.stage_ref.index > 0 and self.stage_ref.get().hide_hit_effects
+        stage_ref = +self.stage_ref
+        if self.is_attached:
+            stage_ref @= self.attach_head_ref.get().stage_ref
+        return stage_ref.index > 0 and stage_ref.get().hide_hit_effects
 
     @property
     def has_time_attachment(self) -> bool:

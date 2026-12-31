@@ -17,12 +17,33 @@ from sekai.watch import note as watch_note
 
 class HideHitEffectsTests(unittest.TestCase):
     def test_notes_follow_their_stage(self):
+        class StageRef:
+            def __init__(self, index: int, hidden: bool = False):
+                self.index = index
+                self.hidden = hidden
+
+            def __pos__(self):
+                return StageRef(self.index, self.hidden)
+
+            def __imatmul__(self, other: Any):
+                return +other
+
+            def get(self):
+                return SimpleNamespace(hide_hit_effects=self.hidden)
+
         for notes in (play_note.BaseNote, watch_note.WatchBaseNote):
+            hides: Any = notes.hides_hit_effects
             for index, hidden, expected in ((0, True, False), (1, False, False), (1, True, True)):
-                stage = SimpleNamespace(hide_hit_effects=hidden)
-                fake: Any = SimpleNamespace(stage_ref=SimpleNamespace(index=index, get=lambda stage=stage: stage))
-                hides: Any = notes.hides_hit_effects
-                assert bool(hides.fget(fake)) == expected
+                with self.subTest(notes=notes, index=index, hidden=hidden):
+                    stage_ref = StageRef(index, hidden)
+                    assert bool(hides.fget(SimpleNamespace(stage_ref=stage_ref, is_attached=False))) == expected
+                    head = SimpleNamespace(stage_ref=stage_ref)
+                    attached = SimpleNamespace(
+                        stage_ref=StageRef(0),
+                        is_attached=True,
+                        attach_head_ref=SimpleNamespace(get=lambda head=head: head),
+                    )
+                    assert bool(hides.fget(attached)) == expected
 
     def test_hidden_hits_keep_their_sound(self):
         options = SimpleNamespace(
