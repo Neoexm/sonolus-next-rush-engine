@@ -93,6 +93,7 @@ class WatchStageTransformChange(WatchArchetype, BaseEvent):
     x_lane_translate: float = imported(name="xLaneTranslate")
     y_lane_translate: float = imported(name="yLaneTranslate")
     elevation: float = imported()
+    scale: float = imported(default=1)
     anchor: StageTransformAnchor = imported(name="anchor")
     rotation_center: StageRotationCenter = imported(name="rotationCenter")
     rotation_center_x_offset: float = imported(name="rotationCenterXOffset")

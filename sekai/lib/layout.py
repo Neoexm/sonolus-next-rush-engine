@@ -215,6 +215,7 @@ class StageScreenTransform(Record):
     a11: float
     a12: float
     elevation: float
+    scale: float
 
     def apply(self, p: Vec2) -> Vec2:
         return Vec2(
@@ -252,7 +253,7 @@ class StageScreenTransform(Record):
         )
 
     def transform_billboard(self, q: QuadLike, anchor: Vec2) -> Quad:
-        """Transform a decoration's anchor and rotate the decoration without changing its size."""
+        """Transform a decoration's anchor. The decoration rotates and scales with the stage but ignores elevation."""
         if (
             is_static_true(self.a00 == 1)
             and is_static_false(self.a01)
@@ -265,6 +266,7 @@ class StageScreenTransform(Record):
         rotation = Vec2(self.a00 + self.a11, self.a10 - self.a01).normalize_or_zero()
         if rotation.magnitude == 0:
             rotation @= Vec2(1, 0)
+        rotation @= rotation * self.scale
         origin = self.apply(anchor)
 
         def place(p: Vec2) -> Vec2:
@@ -276,16 +278,28 @@ class StageScreenTransform(Record):
 
         return Quad(bl=place(q.bl), br=place(q.br), tl=place(q.tl), tr=place(q.tr))
 
+    def scaled(self, scale: float, center: Vec2) -> StageScreenTransform:
+        return StageScreenTransform(
+            a00=scale * self.a00,
+            a01=scale * self.a01,
+            a02=scale * self.a02 + (1 - scale) * center.x,
+            a10=scale * self.a10,
+            a11=scale * self.a11,
+            a12=scale * self.a12 + (1 - scale) * center.y,
+            elevation=self.elevation,
+            scale=scale * self.scale,
+        )
+
 
 IDENTITY_STAGE_SCREEN_TRANSFORM = StageScreenTransform(
-    a00=1.0, a01=0.0, a02=0.0, a10=0.0, a11=1.0, a12=0.0, elevation=0.0
+    a00=1.0, a01=0.0, a02=0.0, a10=0.0, a11=1.0, a12=0.0, elevation=0.0, scale=1.0
 )
 
 
 class StageTransform(Record):
     """Blendable components of a stage's screen transform for one camera state.
 
-    The mapping applies elevation projection, rotation by `sr` about pivot
+    The mapping applies elevation projection and scale, rotation by `sr` about pivot
     `(px, py)`, then translation by `(tx, ty)`.
     """
 
@@ -309,6 +323,7 @@ class StageTransform(Record):
             a11=-sn * p.a01 + cs * p.a11,
             a12=-sn * p.a02 + cs * p.a12 + self.py * (1 - cs) + sn * self.px + self.ty,
             elevation=p.elevation,
+            scale=p.scale,
         )
 
 
@@ -317,7 +332,9 @@ def identity_stage_transform() -> StageTransform:
 
 
 def stage_transform_is_identity(st: StageTransform) -> bool:
-    return st.sr == 0.0 and st.tx == 0.0 and st.ty == 0.0 and st.projection.elevation == 0.0
+    return (
+        st.sr == 0.0 and st.tx == 0.0 and st.ty == 0.0 and st.projection.elevation == 0.0 and st.projection.scale == 1.0
+    )
 
 
 def elevation_projection(camera: LayoutTransform, elevation: float) -> StageScreenTransform:
@@ -343,6 +360,7 @@ def elevation_projection(camera: LayoutTransform, elevation: float) -> StageScre
         a11=1 + scale_delta * cs * cs,
         a12=shift * cs,
         elevation=amount / camera.w_scale / tilt_factor if tilt_factor > 0 else 0.0,
+        scale=1.0,
     )
 
 
@@ -457,6 +475,7 @@ def compute_stage_transform(
     rotation_center_progress: float = 0.0,
     rotation_center_x_offset: float = 0.0,
     rotation_center_y_offset: float = 0.0,
+    growth: float = 0.0,
 ) -> StageTransform:
     travel = approach_at_tilt(1.0, camera.stage_tilt)
     width = width_factor_at_tilt(travel, camera.stage_tilt)
@@ -477,6 +496,8 @@ def compute_stage_transform(
         center_judge_y,
         center_weight,
     ).at(projection)
+    if growth != 0.0:
+        projection @= projection.scaled(1 + growth, center)
     offset = Vec2(
         x_lane_translate * camera.w_scale,
         y_lane_translate * camera.w_scale - center_weight * center_judge_y,
@@ -491,15 +512,18 @@ def compute_stage_transform(
     return StageTransform(sr=stage_rotate, px=pivot.x, py=pivot.y, tx=tx, ty=ty, projection=projection)
 
 
+def stop_at_zero(a: float, b: float, frac: float) -> float:
+    if a != b and lerp(a, b, frac) < 0.0:
+        return a / (a - b)
+    return frac
+
+
 def stage_projection_blend_frac(a: StageScreenTransform, b: StageScreenTransform, frac: float) -> float:
     if 0.0 <= frac <= 1.0:
         return frac
-    # Both projections use the same camera axis. Stop at zero height to avoid a flip.
-    trace_a = a.a00 + a.a11
-    trace_b = b.a00 + b.a11
-    if trace_a != trace_b and lerp(trace_a, trace_b, frac) < 1.0:
-        return (1.0 - trace_a) / (trace_b - trace_a)
-    return frac
+    # Both projections use the same camera axis. Stop at zero height or width to avoid a flip.
+    height_frac = stop_at_zero(a.a00 + a.a11 - a.scale, b.a00 + b.a11 - b.scale, frac)
+    return stop_at_zero(a.scale, b.scale, height_frac)
 
 
 def blend_stage_transform(a: StageTransform, b: StageTransform, frac: float) -> StageTransform:
@@ -518,6 +542,7 @@ def blend_stage_transform(a: StageTransform, b: StageTransform, frac: float) -> 
             a11=lerp(a.projection.a11, b.projection.a11, projection_frac),
             a12=lerp(a.projection.a12, b.projection.a12, projection_frac),
             elevation=lerp(a.projection.elevation, b.projection.elevation, projection_frac),
+            scale=lerp(a.projection.scale, b.projection.scale, projection_frac),
         ),
     )
 
@@ -536,6 +561,7 @@ class StageTransformParams(Record):
     rotation_center_progress: float
     rotation_center_x_offset: float
     rotation_center_y_offset: float
+    growth: float  # Scale - 1, so an empty record has no scale.
 
     def has_transform(self) -> bool:
         return (
@@ -544,6 +570,7 @@ class StageTransformParams(Record):
             or self.y_lane_translate != 0.0
             or self.center_weight != 0.0
             or self.elevation != 0.0
+            or self.growth != 0.0
         )
 
 
@@ -563,6 +590,7 @@ def compute_stage_transform_at_elevation(
         params.rotation_center_progress,
         params.rotation_center_x_offset,
         params.rotation_center_y_offset,
+        params.growth,
     )
 
 
@@ -641,6 +669,7 @@ class ElevationProjectionPreparation(Record):
             a11=1 + scale_delta * self.cs * self.cs,
             a12=shift * self.cs,
             elevation=amount / self.w_scale / self.tilt_factor if self.tilt_factor > 0 else 0.0,
+            scale=1.0,
         )
 
 
@@ -652,9 +681,11 @@ class StageTransformPreparation(Record):
     sn: float
     rotation_center: RotationCenterTerms
     offset: Vec2
+    growth: float
 
     def prepare(self, camera: LayoutTransform, params: StageTransformParams, shared: ElevationProjectionPreparation):
         self.sr = params.stage_rotate
+        self.growth = params.growth
         self.cs = cos(params.stage_rotate)
         self.sn = sin(params.stage_rotate)
         self.rotation_center @= rotation_center_terms(
@@ -677,12 +708,15 @@ class StageTransformPreparation(Record):
 
     def at(self, projection: StageScreenTransform, unprojected_pivot: Vec2) -> StageTransform:
         center = self.rotation_center.at(projection)
-        pivot = projection.apply(unprojected_pivot)
+        scaled = +projection
+        if self.growth != 0.0:
+            scaled @= projection.scaled(1 + self.growth, center)
+        pivot = scaled.apply(unprojected_pivot)
         dx = center.x - pivot.x
         dy = center.y - pivot.y
         tx = self.offset.x + (1 - self.cs) * dx - self.sn * dy
         ty = self.offset.y + (1 - self.cs) * dy + self.sn * dx
-        return StageTransform(sr=self.sr, px=pivot.x, py=pivot.y, tx=tx, ty=ty, projection=projection)
+        return StageTransform(sr=self.sr, px=pivot.x, py=pivot.y, tx=tx, ty=ty, projection=scaled)
 
 
 class NoteElevationPreparation(Record):

@@ -1201,7 +1201,8 @@ def draw_elevated_connector(
         return True
 
     def x(lane: float) -> float:
-        return lane * width * DynamicLayout.w_scale + DynamicLayout.x_translate + head.tx
+        unscaled = lane * width * DynamicLayout.w_scale + DynamicLayout.x_translate
+        return head.projection.a00 * unscaled + (head.projection.a02 + head.tx)
 
     l0, r0 = x(lane0 - size0), x(lane0 + size0)
     l1, r1 = x(lane1 - size1), x(lane1 + size1)
@@ -1632,6 +1633,7 @@ class ConnectorRenderCache(Record):
                     a12=lerp(head.projection.a12, tail.projection.a12, projection_frac)
                     + lerp(head.ty, tail.ty, interp_frac),
                     elevation=lerp(head.projection.elevation, tail.projection.elevation, projection_frac),
+                    scale=lerp(head.projection.scale, tail.projection.scale, projection_frac),
                 )
             elif self.rigid_transform:
                 rotation = lerp(head.sr, tail.sr, interp_frac)
@@ -1647,6 +1649,7 @@ class ConnectorRenderCache(Record):
                     a11=stage_cos,
                     a12=pivot_y * (1 - stage_cos) + stage_sin * pivot_x + lerp(head.ty, tail.ty, interp_frac),
                     elevation=0.0,
+                    scale=1.0,
                 )
             else:
                 self.transform @= blend_stage_transform(head, tail, interp_frac).to_screen_transform()
@@ -2083,11 +2086,11 @@ def connector_is_off_screen(
     head_y_offset = 0.0
     tail_y_offset = 0.0
     if head_transform is not None:
-        if head_transform.sr != 0 or head_transform.projection.elevation != 0:
+        if head_transform.sr != 0 or head_transform.projection != IDENTITY_STAGE_SCREEN_TRANSFORM:
             return False
         head_y_offset = head_transform.ty
     if tail_transform is not None:
-        if tail_transform.sr != 0 or tail_transform.projection.elevation != 0:
+        if tail_transform.sr != 0 or tail_transform.projection != IDENTITY_STAGE_SCREEN_TRANSFORM:
             return False
         tail_y_offset = tail_transform.ty
     if head_y_offset != tail_y_offset:
@@ -2142,7 +2145,7 @@ def clip_connector_progress_to_screen(
     y_offset = DynamicLayout.t
     y_scale = DynamicLayout.h_scale
     if head_transform is not None:
-        if head_transform.sr != 0 or head_transform.projection.elevation != 0:
+        if head_transform.sr != 0 or head_transform.projection != IDENTITY_STAGE_SCREEN_TRANSFORM:
             can_clip = False
         y_offset += head_transform.ty
     if can_clip and abs(y_scale) >= 1e-8:

@@ -126,6 +126,7 @@ class JudgeLineStyle(IntEnum):
 FULL_WIDTH_HALF_EXTENT = 48.0
 JUDGE_LINE_BORDER_FACTOR = 5.0
 LANE_BACKGROUND_ALPHA = 0.4
+MIN_STAGE_SCALE = 0.001
 
 
 def full_width_factor(full_width: bool) -> float:
@@ -256,7 +257,12 @@ def _stage_transform(props: StageProps | StageSharedProps, elevation_offset: flo
         props.rotation_center.progress,
         props.rotation_center_x_offset,
         props.rotation_center_y_offset,
+        props.growth,
     )
+
+
+def scale_growth(scale: float) -> float:
+    return max(scale, MIN_STAGE_SCALE) - 1
 
 
 def _has_transform(props: StageProps | StageSharedProps) -> bool:
@@ -266,6 +272,7 @@ def _has_transform(props: StageProps | StageSharedProps) -> bool:
         or props.y_lane_translate != 0.0
         or props.center_weight != 0.0
         or props.elevation != 0.0
+        or props.growth != 0.0
     )
 
 
@@ -291,6 +298,7 @@ class StageProps(Record):
     y_lane_translate: float
     center_weight: float
     elevation: float
+    growth: float
     rotation_center: Transition[StageRotationCenter]
     rotation_center_x_offset: float
     rotation_center_y_offset: float
@@ -311,6 +319,7 @@ class StageProps(Record):
             rotation_center_progress=self.rotation_center.progress,
             rotation_center_x_offset=self.rotation_center_x_offset,
             rotation_center_y_offset=self.rotation_center_y_offset,
+            growth=self.growth,
         )
 
     def has_transform(self) -> bool:
@@ -335,6 +344,7 @@ class StageProps(Record):
             rotation_center=self.rotation_center,
             rotation_center_x_offset=self.rotation_center_x_offset,
             rotation_center_y_offset=self.rotation_center_y_offset,
+            growth=self.growth,
         )
 
     def transform_changed(self, previous: StageSharedProps) -> bool:
@@ -344,6 +354,7 @@ class StageProps(Record):
             or self.y_lane_translate != previous.y_lane_translate
             or self.center_weight != previous.center_weight
             or self.elevation != previous.elevation
+            or self.growth != previous.growth
             or self.lane != previous.lane
             or self.rotation_center.start != previous.rotation_center.start
             or self.rotation_center.end != previous.rotation_center.end
@@ -398,6 +409,7 @@ class StageSharedProps(Record):
     y_lane_translate: float
     center_weight: float
     elevation: float
+    growth: float
     rotation_center: Transition[StageRotationCenter]
     rotation_center_x_offset: float
     rotation_center_y_offset: float
@@ -531,6 +543,7 @@ def _sample_stage_input_geometry(
         props.rotation_center.progress,
         props.rotation_center_x_offset,
         props.rotation_center_y_offset,
+        props.growth,
     )
 
 
@@ -616,6 +629,7 @@ class StageTransformChangeLike(Protocol):
     y_lane_translate: float
     anchor: StageTransformAnchor
     elevation: float
+    scale: float
     rotation_center: StageRotationCenter
     rotation_center_x_offset: float
     rotation_center_y_offset: float
@@ -1080,6 +1094,7 @@ def update_stage_transform_props(
         result.x_lane_translate = transform_a.x_lane_translate
         result.y_lane_translate = transform_a.y_lane_translate
         result.elevation = transform_a.elevation
+        result.growth = scale_growth(transform_a.scale)
         result.center_weight = center_anchor_weight(transform_a.anchor)
         result.rotation_center.start = transform_a.rotation_center
         result.rotation_center.end = transform_a.rotation_center
@@ -1095,6 +1110,7 @@ def update_stage_transform_props(
             result.x_lane_translate = lerp(transform_a.x_lane_translate, transform_b.x_lane_translate, p)
             result.y_lane_translate = lerp(transform_a.y_lane_translate, transform_b.y_lane_translate, p)
             result.elevation = lerp(transform_a.elevation, transform_b.elevation, p)
+            result.growth = scale_growth(lerp(transform_a.scale, transform_b.scale, p))
             result.center_weight = lerp(
                 center_anchor_weight(transform_a.anchor), center_anchor_weight(transform_b.anchor), p
             )
@@ -1112,6 +1128,7 @@ def update_stage_transform_props(
         result.x_lane_translate = transform_b.x_lane_translate
         result.y_lane_translate = transform_b.y_lane_translate
         result.elevation = transform_b.elevation
+        result.growth = scale_growth(transform_b.scale)
         result.center_weight = center_anchor_weight(transform_b.anchor)
         result.rotation_center.start = transform_b.rotation_center
         result.rotation_center.end = transform_b.rotation_center

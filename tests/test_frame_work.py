@@ -234,7 +234,7 @@ class FrameWorkTests(unittest.TestCase):
             props=SimpleNamespace(pivot_lane=1, note_alpha=0.8, has_transform=lambda: True),
             projection_revision=1,
             visual_transform=transform,
-            visual_screen_transform=layout.StageScreenTransform(1, 0, 0.2, 0, 1, 0.1, 0.3),
+            visual_screen_transform=layout.StageScreenTransform(1, 0, 0.2, 0, 1, 0.1, 0.3, 1),
         )
         head = SimpleNamespace(
             stage_ref=Mock(get=Mock(return_value=stage)),

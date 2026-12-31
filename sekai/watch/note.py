@@ -655,6 +655,7 @@ class WatchBaseNote(WatchArchetype):
             result.rotation_center_progress = props.rotation_center.progress
             result.rotation_center_x_offset = props.rotation_center_x_offset
             result.rotation_center_y_offset = props.rotation_center_y_offset
+            result.growth = props.growth
         return result
 
     def effective_elevation(self, t: float | None = None) -> float:
@@ -804,6 +805,7 @@ class WatchBaseNote(WatchArchetype):
                 props.rotation_center.progress,
                 props.rotation_center_x_offset,
                 props.rotation_center_y_offset,
+                props.growth,
             )
         elif self.elevation != 0.0:
             result @= compute_stage_transform(

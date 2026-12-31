@@ -160,6 +160,7 @@ class LevelStageTransformChange:
     anchor: StageTransformAnchor = StageTransformAnchor.DEFAULT
     ease: EaseType = EaseType.LINEAR
     elevation: float = 0.0
+    scale: float = 1.0
     rotation_center: StageRotationCenter = StageRotationCenter.MASK_CENTER
     rotation_center_x_offset: float = 0.0
     rotation_center_y_offset: float = 0.0
@@ -715,6 +716,7 @@ def _build_stage(level_stage: LevelStage) -> tuple[DynamicStage, list[PlayArchet
             x_lane_translate=tr.x_lane_translate,
             y_lane_translate=tr.y_lane_translate,
             elevation=tr.elevation,
+            scale=tr.scale,
             anchor=tr.anchor,
             rotation_center=tr.rotation_center,
             rotation_center_x_offset=tr.rotation_center_x_offset,

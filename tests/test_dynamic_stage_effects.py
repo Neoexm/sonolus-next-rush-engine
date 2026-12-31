@@ -169,6 +169,7 @@ class MaskedEffectTests(unittest.TestCase):
             rotation_center_progress=0,
             rotation_center_x_offset=0,
             rotation_center_y_offset=0,
+            growth=0,
         )
         fake = SimpleNamespace(
             stage_ref=SimpleNamespace(index=1, get=lambda: None),
