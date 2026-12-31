@@ -42,6 +42,20 @@ def guide_order(lane: float, kind_order: int, active: bool = False) -> float:
     return (step * GUIDE_KINDS + kind_order) * GUIDE_SLOTS + (not active)
 
 
+class ColorChannels(Record):
+    r: float
+    g: float
+    b: float
+
+
+def color_channels(color: int) -> ColorChannels:
+    return ColorChannels(
+        r=floor(color / 65536) % 256 / 255,
+        g=floor(color / 256) % 256 / 255,
+        b=color % 256 / 255,
+    )
+
+
 class NoSprite(Record):
     unused: int
 
@@ -64,9 +78,17 @@ class ColorMixSprite(Record):
 
     @classmethod
     def of(cls, color: int, index: int) -> ColorMixSprite:
-        r = floor(color / 65536) % 256 / 255
-        g = floor(color / 256) % 256 / 255
-        b = color % 256 / 255
+        result = cls.mix(color_channels(color), index % GUIDE_BLOCKS)
+        if color <= FLAT_COLOR_BASE:
+            result.sprites[0] = len(GuideMixSprite) + FLAT_COLOR_BASE - color
+            result.weights @= Array(1.0, 0.0, 0.0, 0.0)
+        return result
+
+    @classmethod
+    def mix(cls, color: ColorChannels, block: int) -> ColorMixSprite:
+        r = color.r
+        g = color.g
+        b = color.b
         low = min(r, g, b)
         high = max(r, g, b)
         middle = r + g + b - low - high
@@ -78,15 +100,11 @@ class ColorMixSprite(Record):
         elif g >= b:
             primary = GuideMixSprite.GREEN
             secondary = GuideMixSprite.YELLOW if r >= b else GuideMixSprite.CYAN
-        result = cls(
+        return cls(
             sprites=Array(secondary, primary, GuideMixSprite.WHITE, GuideMixSprite.BLACK),
             weights=Array(middle - low, high - middle, low, 1 - high),
-            block=index % GUIDE_BLOCKS,
+            block=block,
         )
-        if color <= FLAT_COLOR_BASE:
-            result.sprites[0] = len(GuideMixSprite) + FLAT_COLOR_BASE - color
-            result.weights @= Array(1.0, 0.0, 0.0, 0.0)
-        return result
 
     @property
     def is_available(self) -> bool:

@@ -21,6 +21,7 @@ from sekai.lib.layout import FlickDirection, StageRotationCenter, StageTransform
 from sekai.lib.level_config import EngineRevision
 from sekai.lib.note import NoteKind
 from sekai.lib.note_style import NoteStyle
+from sekai.lib.shape import ShapeLayer
 from sekai.lib.stage import DivisionParity, JudgeLineColor, JudgeLineStyle, StageBorderStyle
 from sekai.lib.timescale import TransitionStyle
 from sekai.play.bpm_change import BpmChange
@@ -36,6 +37,7 @@ from sekai.play.dynamic_stage import (
 from sekai.play.events import FeverChance, FeverStart, Skill
 from sekai.play.initialization import Initialization
 from sekai.play.note import NOTE_ARCHETYPES, BaseNote
+from sekai.play.shape import Shape, ShapeChange, ShapePart
 from sekai.play.sim_line import SimLine
 from sekai.play.timescale import TimescaleChange, TimescaleGroup
 
@@ -177,6 +179,39 @@ class LevelStage:
 
 
 @dataclass
+class LevelShapePart:
+    points: tuple[
+        tuple[float, float],
+        tuple[float, float],
+        tuple[float, float],
+        tuple[float, float],
+    ]
+    color: int = NO_COLOR
+
+
+@dataclass
+class LevelShapeChange:
+    beat: float
+    color: int = 0xFFFFFF
+    alpha: float = 1.0
+    x: float = 0.0
+    y: float = 0.0
+    rotate: float = 0.0
+    x_scale: float = 1.0
+    y_scale: float = 1.0
+    ease: EaseType = EaseType.LINEAR
+
+
+@dataclass
+class LevelShape:
+    parts: list[LevelShapePart]
+    changes: list[LevelShapeChange]
+    stage: LevelStage | None = None
+    layer: ShapeLayer = ShapeLayer.MIDDLE
+    order: int = 0
+
+
+@dataclass
 class LevelCameraChange:
     beat: float
     lane: float = 0.0
@@ -246,6 +281,7 @@ type LevelEntities = (
     | LevelSlide
     | LevelStage
     | LevelCameraChange
+    | LevelShape
     | LevelFeverChance
     | LevelFeverStart
     | LevelSkill
@@ -270,6 +306,7 @@ def build_level(
     level_ts_groups: list[LevelTimescaleGroup] = []
     level_stages: list[LevelStage] = []
     level_camera_changes: list[LevelCameraChange] = []
+    level_shapes: list[LevelShape] = []
     top_notes: list[LevelNote] = []
     slides: list[LevelSlide] = []
     event_entities: list[PlayArchetype] = []
@@ -283,6 +320,8 @@ def build_level(
             level_stages.append(entity)
         elif isinstance(entity, LevelCameraChange):
             level_camera_changes.append(entity)
+        elif isinstance(entity, LevelShape):
+            level_shapes.append(entity)
         elif isinstance(entity, LevelNote):
             top_notes.append(entity)
         elif isinstance(entity, LevelSlide):
@@ -331,6 +370,11 @@ def build_level(
         stage, stage_entities = _build_stage(level_stage)
         stage_map[id(level_stage)] = stage
         out_entities.extend(stage_entities)
+
+    for level_shape in level_shapes:
+        out_entities.extend(
+            _build_shape(level_shape, stage_map[id(level_shape.stage)] if level_shape.stage is not None else None)
+        )
 
     first_camera = _build_camera_changes(level_camera_changes, out_entities)
 
@@ -646,6 +690,48 @@ def _build_timescale_group(
         change_entities.append(change)
     group.first_ref = change_entities[0].ref()
     return group, [group, *change_entities]
+
+
+def _build_shape(level_shape: LevelShape, stage: DynamicStage | None) -> list[PlayArchetype]:
+    parts = [
+        ShapePart(
+            x1=part.points[0][0],
+            y1=part.points[0][1],
+            x2=part.points[1][0],
+            y2=part.points[1][1],
+            x3=part.points[2][0],
+            y3=part.points[2][1],
+            x4=part.points[3][0],
+            y4=part.points[3][1],
+            color=part.color,
+        )
+        for part in level_shape.parts
+    ]
+    changes = [
+        ShapeChange(
+            beat=change.beat,
+            color=change.color,
+            alpha=change.alpha,
+            x=change.x,
+            y=change.y,
+            rotate=change.rotate,
+            x_scale=change.x_scale,
+            y_scale=change.y_scale,
+            ease=change.ease,
+        )
+        for change in sorted(level_shape.changes, key=lambda c: c.beat)
+    ]
+    _chain_next_refs(parts)
+    _chain_next_refs(changes)
+    shape = Shape(
+        first_part_ref=parts[0].ref(),
+        first_change_ref=changes[0].ref(),
+        layer=level_shape.layer,
+        order=level_shape.order,
+    )
+    if stage is not None:
+        shape.stage_ref = stage.ref()
+    return [shape, *parts, *changes]
 
 
 def _build_stage(level_stage: LevelStage) -> tuple[DynamicStage, list[PlayArchetype]]:

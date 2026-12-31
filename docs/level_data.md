@@ -190,6 +190,50 @@ A transform applied to a stage.
 * **ease (EaseType)**
 * **next (ref?[StageTransformChange])**: A reference to the next **StageTransformChange** event on the same stage.
 
+## Shape
+
+A flat shape in any color. It is made of quads and moves with its stage. Shapes need a skin with the `Sekai Guide Mix` sprites and are hidden without them. They appear in play and watch modes.
+
+Shape coordinates are in lane widths at the judge line. `0, 0` is the stage's pivot lane on the judge line, and positive y points up the stage.
+
+### Fields
+
+* **stage (ref?[Stage])**: The stage the shape moves with. Defaults to the static stage.
+* **firstPart (ref[ShapePart])**: A reference to the first **ShapePart**. Shapes can share parts.
+* **firstChange (ref[ShapeChange])**: A reference to the first **ShapeChange** event. The shape appears at its first event. It is removed at its last event if the `alpha` there is 0.
+* **layer (ShapeLayer)**: Defaults to MIDDLE. Takes on one of the following values:
+  * BOTTOM = 0: Below the stage.
+  * MIDDLE = 1: Above the lanes, below guides and notes.
+  * TOP = 2: Above the notes.
+* **order (int)**: Order within the layer, from -127 to 127. Higher values are drawn on top. Defaults to 0.
+
+## ShapePart
+
+A quad of a **Shape**.
+
+### Fields
+
+* **x1, y1, x2, y2, x3, y3, x4, y4 (float)**: The corners, in order around the quad. Repeat a corner to make a triangle.
+* **color (int)**: The color as `0xRRGGBB`. Defaults to -1, which uses the color of the shape.
+* **next (ref?[ShapePart])**: A reference to the next part. Later parts are drawn on top.
+
+## ShapeChange
+
+An event that changes how a **Shape** looks.
+
+### Fields
+
+* **#BEAT (float)**
+* **color (int)**: The color as `0xRRGGBB`. Defaults to white.
+* **alpha (float)**: Defaults to 1.
+* **x (float)**: Defaults to 0.
+* **y (float)**: Defaults to 0.
+* **rotate (float)**: Rotation in degrees about the shape's own `0, 0`. Positive values match the stage `rotate` direction. Defaults to 0.
+* **xScale (float)**: Defaults to 1.
+* **yScale (float)**: Defaults to 1.
+* **ease (EaseType)**
+* **next (ref?[ShapeChange])**: A reference to the next **ShapeChange** event.
+
 ## #BPM_CHANGE
 
 The standard bpm change archetype.

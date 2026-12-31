@@ -20,6 +20,7 @@ from sekai.play.initialization import Initialization
 from sekai.play.input_manager import InputManager
 from sekai.play.note import NOTE_ARCHETYPES
 from sekai.play.particle_manager import ParticleManager
+from sekai.play.shape import SHAPE_ARCHETYPES
 from sekai.play.sim_line import SimLine
 from sekai.play.slot_effect import SLOT_EFFECT_ARCHETYPES
 from sekai.play.static_stage import StaticStage
@@ -42,6 +43,7 @@ play_mode = PlayMode(
         *NOTE_ARCHETYPES,
         *CONNECTOR_ARCHETYPES,
         *SLOT_EFFECT_ARCHETYPES,
+        *SHAPE_ARCHETYPES,
         SimLine,
         *CUSTOM_ARCHETYPES,
         ParticleManager,

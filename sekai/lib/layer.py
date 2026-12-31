@@ -176,6 +176,18 @@ class _Layers(Record):
         return Layer(23, 0)
 
     @property
+    def shape_bottom(self) -> Layer:
+        return Layer(2.5, 0)
+
+    @property
+    def shape_middle(self) -> Layer:
+        return Layer(16, -6)
+
+    @property
+    def shape_top(self) -> Layer:
+        return Layer(23.1, 0)
+
+    @property
     def overlay(self) -> Layer:
         return Layer(24, 0)
 
