@@ -7,9 +7,11 @@ from sonolus.script.record import Record
 from sonolus.script.sprite import Sprite
 from sonolus.script.vec import Vec2
 
+from sekai.lib.guide_colors import GUIDE_FLAT_COLORS
 from sekai.lib.skin import ActiveSkin, GuideMixSprite
 
 NO_COLOR = -1
+FLAT_COLOR_BASE = -2  # Colors from here down stand for GUIDE_FLAT_COLORS. 32-bit floats have no room above 0xFFFFFF.
 MIX_LAYERS = 4
 MIN_LAYER_WEIGHT = 1 / 512
 
@@ -23,6 +25,15 @@ GUIDE_SLOTS = 2 + GUIDE_BLOCKS * MIX_LAYERS  # Active, normal, then the mixed co
 
 def has_guide_color(color: int) -> bool:
     return color >= 0 and ActiveSkin.guide_mix_available
+
+
+def resolve_guide_color(color: int) -> int:
+    """Replace a color with the index of its own swatch if the skin has one."""
+    result = color
+    for i, flat_color in enumerate(GUIDE_FLAT_COLORS):
+        if color == flat_color and ActiveSkin.guide_mix[len(GuideMixSprite) + i].is_available:
+            result = FLAT_COLOR_BASE - i
+    return result
 
 
 def guide_order(lane: float, kind_order: int, active: bool = False) -> float:
@@ -67,11 +78,15 @@ class ColorMixSprite(Record):
         elif g >= b:
             primary = GuideMixSprite.GREEN
             secondary = GuideMixSprite.YELLOW if r >= b else GuideMixSprite.CYAN
-        return cls(
+        result = cls(
             sprites=Array(secondary, primary, GuideMixSprite.WHITE, GuideMixSprite.BLACK),
             weights=Array(middle - low, high - middle, low, 1 - high),
             block=index % GUIDE_BLOCKS,
         )
+        if color <= FLAT_COLOR_BASE:
+            result.sprites[0] = len(GuideMixSprite) + FLAT_COLOR_BASE - color
+            result.weights @= Array(1.0, 0.0, 0.0, 0.0)
+        return result
 
     @property
     def is_available(self) -> bool:

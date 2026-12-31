@@ -11,6 +11,7 @@ from sonolus.script.record import Record
 from sonolus.script.runtime import is_replay, is_watch
 from sonolus.script.sprite import RenderMode, Sprite, SpriteGroup, StandardSprite, skin, sprite, sprite_group
 
+from sekai.lib.guide_colors import GUIDE_FLAT_COLORS
 from sekai.lib.layout import AccuracyType, ComboType, FlickDirection, JudgmentType
 from sekai.lib.options import Options, Version
 
@@ -467,7 +468,12 @@ class BaseSkin:
     guide_black: Sprite = sprite("Sekai Guide Black")
     guide_black_active: Sprite = sprite("Sekai Guide Black Active")
     guide_black_fallback: StandardSprite.NOTE_CONNECTION_NEUTRAL_SEAMLESS
-    guide_mix: SpriteGroup = sprite_group(f"Sekai Guide Mix {color.name.title()}" for color in GuideMixSprite)
+    guide_mix: SpriteGroup = sprite_group(
+        (
+            *(f"Sekai Guide Mix {color.name.title()}" for color in GuideMixSprite),
+            *(f"Sekai Guide Flat {color:06X}" for color in GUIDE_FLAT_COLORS),
+        )
+    )
 
     damage_slide_connection: Sprite = sprite("Sekai Damage Slide Connection")
     damage_slide_connection_fallback: StandardSprite.NOTE_CONNECTION_PURPLE_SEAMLESS

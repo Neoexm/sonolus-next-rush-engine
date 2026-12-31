@@ -297,7 +297,7 @@ Comprised of many archetypes according to the following naming scheme:
   * GUIDE_CYAN = 107
   * GUIDE_BLACK = 108
 * **segmentAlpha**: The alpha this note is at for guide connectors.
-* **segmentColor (int)**: The color of a guide connector as `0xRRGGBB`. Defaults to -1, which uses the color of `segmentKind`. Skins without the `Sekai Guide Mix` sprites also use the color of `segmentKind`.
+* **segmentColor (int)**: The color of a guide connector as `0xRRGGBB`. Defaults to -1, which uses the color of `segmentKind`. Skins without the `Sekai Guide Mix` sprites also use the color of `segmentKind`. Colors listed in `sekai/lib/guide_colors.py` are the cheapest to draw.
 * **segmentLayer**: The z-layer the guide connector should be drawn at. Takes on one of the following values:
   * TOP = 0
   * BOTTOM = 1

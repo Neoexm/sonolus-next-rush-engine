@@ -10,7 +10,7 @@ from sonolus.script.sprite import Sprite, SpriteGroup
 from sonolus.script.vec import Vec2
 
 from sekai.lib import connector_render as render
-from sekai.lib.color_mix import NO_COLOR, ColorMixSprite, has_guide_color
+from sekai.lib.color_mix import NO_COLOR, ColorMixSprite, has_guide_color, resolve_guide_color
 from sekai.lib.connector import (
     ConnectorKind,
     ConnectorLayer,
@@ -18,6 +18,7 @@ from sekai.lib.connector import (
     get_connector_render_info,
     get_connector_z,
 )
+from sekai.lib.guide_colors import GUIDE_FLAT_COLORS
 from sekai.lib.layer import get_z
 from sekai.lib.level_config import LevelConfig
 from sekai.lib.skin import ActiveSkin, GuideMixSprite
@@ -34,6 +35,14 @@ PURE = {
 }
 FIRST_ID = 100
 GUIDE_KINDS = (ConnectorKind.GUIDE_NEUTRAL, ConnectorKind.GUIDE_RED, ConnectorKind.GUIDE_BLACK)
+
+
+def drawn_sprites(color: int, alpha: float) -> list[tuple[int, float]]:
+    drawn = []
+    quad = Quad(bl=Vec2(0, 0), br=Vec2(1, 0), tl=Vec2(0, 1), tr=Vec2(1, 1))
+    with patch.object(Sprite, "draw", lambda sprite, quad, z, a: drawn.append((int(sprite.id), float(a)))):
+        ColorMixSprite.of(color, 0).draw(quad, z=(1.0, 0.0, 0.0, 0.0), a=alpha)
+    return drawn
 
 
 def drawn_layers(
@@ -55,7 +64,7 @@ class ColorMixTests(unittest.TestCase):
         context = simulation_context()
         context.__enter__()
         self.addCleanup(context.__exit__, None, None, None)
-        ActiveSkin.guide_mix = SpriteGroup(FIRST_ID, len(GuideMixSprite))
+        ActiveSkin.guide_mix = SpriteGroup(FIRST_ID, len(GuideMixSprite) + len(GUIDE_FLAT_COLORS))
         ActiveSkin.guide_mix_available = True
 
     def assert_shows(self, color: int, alpha: float, background: tuple[int, int, int]):
@@ -141,6 +150,21 @@ class ColorMixTests(unittest.TestCase):
                 connector = SimpleNamespace(color=color, index=7, render_info="plain", curve=None)
                 assert render.draw_prepared_static_guide(connector, "head", "tail", 0.2, 0.8)
         assert drawn == [("plain", ("head", "tail", 0.2, 0.8)), (("plain", 0xF84828, 7), ("head", "tail", 0.2, 0.8))]
+
+    def test_flat_colors_need_one_sprite_and_no_mixing(self):
+        with patch.object(Sprite, "is_available", True):
+            for i in (0, 57, len(GUIDE_FLAT_COLORS) - 1):
+                color = resolve_guide_color(GUIDE_FLAT_COLORS[i])
+                assert drawn_sprites(color, 0.7) == [(FIRST_ID + len(GuideMixSprite) + i, 0.7)]
+                assert unpack("f", pack("f", color))[0] == color
+            assert resolve_guide_color(0x123456) == 0x123456
+            assert resolve_guide_color(NO_COLOR) == NO_COLOR
+        with patch.object(Sprite, "is_available", False):
+            assert resolve_guide_color(GUIDE_FLAT_COLORS[0]) == GUIDE_FLAT_COLORS[0]
+
+    def test_flat_colors_are_unique_and_in_range(self):
+        assert list(GUIDE_FLAT_COLORS) == sorted(set(GUIDE_FLAT_COLORS))
+        assert 0 <= GUIDE_FLAT_COLORS[0] <= GUIDE_FLAT_COLORS[-1] <= 0xFFFFFF
 
     def test_unset_color_or_old_skin_keeps_the_kind(self):
         assert not has_guide_color(NO_COLOR)

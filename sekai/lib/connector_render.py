@@ -5,7 +5,7 @@ from typing import Any
 from sonolus.script.interval import lerp
 from sonolus.script.values import alloc
 
-from sekai.lib.color_mix import NO_COLOR, has_guide_color
+from sekai.lib.color_mix import NO_COLOR, has_guide_color, resolve_guide_color
 from sekai.lib.connector import (
     ConnectorStyle,
     ConnectorVisualState,
@@ -59,7 +59,7 @@ def prepare_connector_render(connector: Any, head: Any, tail: Any):
     )
     connector.color = NO_COLOR
     if is_guide_connector(connector.render_info.base_kind) and has_guide_color(connector.segment_head.segment_color):
-        connector.color = connector.segment_head.segment_color
+        connector.color = resolve_guide_color(connector.segment_head.segment_color)
     connector.ease_type = head.connector_ease
     connector.stage_strip = is_stage_strip(connector, head, tail)
     connector.paired_progress = (
@@ -86,7 +86,7 @@ def draw_visible_connector(
     visual_state: ConnectorVisualState,
     current_time: float,
 ):
-    if connector.color >= 0:
+    if connector.color != NO_COLOR:
         style = get_mixed_connector_render_info(connector.render_info, connector.color, connector.index)
         draw_styled_connector(connector, style, head, tail, segment_head, segment_tail, visual_state, current_time)
     else:
@@ -96,7 +96,7 @@ def draw_visible_connector(
 
 
 def draw_prepared_static_guide(connector: Any, head: Any, tail: Any, start: float, end: float) -> bool:
-    if connector.color >= 0:
+    if connector.color != NO_COLOR:
         style = get_mixed_connector_render_info(connector.render_info, connector.color, connector.index)
         return draw_static_guide(connector.curve, style, head, tail, start, end)
     return draw_static_guide(connector.curve, connector.render_info, head, tail, start, end)

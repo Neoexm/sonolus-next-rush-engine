@@ -131,7 +131,7 @@ Shorthand used in the tables:
 | Neutral | `Sekai Guide Neutral` -> `NOTE_CONNECTION_NEUTRAL_SEAMLESS` |
 | Black   | `Sekai Guide Black` -> `NOTE_CONNECTION_NEUTRAL_SEAMLESS`   |
 
-`segmentColor` uses `Sekai Guide Mix {Black, White, Red, Yellow, Green, Cyan, Blue, Magenta}`, opaque swatches of the pure colors. Without all eight, guides use the color of their kind.
+`segmentColor` uses `Sekai Guide Mix {Black, White, Red, Yellow, Green, Cyan, Blue, Magenta}`, opaque swatches of the pure colors. Without all eight, guides use the color of their kind. The optional `Sekai Guide Flat {RRGGBB}` swatches, listed in [`guide_colors.py`](sekai/lib/guide_colors.py), let those colors draw as one sprite instead of up to four.
 
 #### UI & Custom Elements
 

@@ -9,7 +9,7 @@ from sonolus.script.record import Record
 from sonolus.script.sprite import Sprite
 
 from sekai.lib import archetype_names
-from sekai.lib.color_mix import ColorMixSprite, has_guide_color
+from sekai.lib.color_mix import ColorMixSprite, has_guide_color, resolve_guide_color
 from sekai.lib.connector import (
     CONNECTOR_ZERO_SIZE_FALLBACK,
     ActiveConnectorKind,
@@ -199,7 +199,7 @@ def draw_connector(
             assert_never(base_kind)
 
     mixed = is_guide_connector(base_kind) and has_guide_color(color)
-    mixed_sprite = ColorMixSprite.of(max(0, color), index)
+    mixed_sprite = ColorMixSprite.of(resolve_guide_color(max(0, color)), index)
 
     head_alpha = lerp(
         segment_head_alpha,
